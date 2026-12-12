@@ -1,6 +1,6 @@
 import { deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
+import { createPublicServerClient, publicFeedSignal } from '@/lib/supabase/public-server';
 import type { PublicOpportunity } from '@/lib/types';
 import {
   HISTORICAL_ARCHIVE_SUMMARY,
@@ -10,18 +10,19 @@ import {
 } from '@/lib/recruitingCalendar';
 import { DeadlinePlanner } from './deadline-planner';
 import { CalendarWatchlist } from './watchlist';
-import { timingFallbackLabel } from '@/lib/opportunityCard';
+import { timingFallbackLabel, formatOpportunityDate } from '@/lib/opportunityCard';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CalendarPage() {
-  const supabase = createClient();
+  const supabase = createPublicServerClient();
   const { data, error } = await supabase
     .from('public_opportunities')
     .select('*')
     .in('audience_bucket', ['undergraduate', 'graduate', 'mixed'])
     .order('deadline', { ascending: true, nullsFirst: false })
-    .limit(200);
+    .limit(200)
+    .abortSignal(publicFeedSignal());
   const opportunities = (data ?? []) as PublicOpportunity[];
   const now = new Date().getTime();
   const dated = opportunities.filter((o) => o.deadline);
@@ -37,23 +38,26 @@ export default async function CalendarPage() {
   );
 
   return (
-    <div className="site-wrap">
-      <header className="page-head">
-        <h1>Application calendar</h1>
-        <p className="lede">
-          Keep the dates that matter now, then use earlier cycles to know when to start looking.
-          Every current deadline comes from a reviewed employer source.
-        </p>
+    <div className="site-wrap timing">
+      <header className="journey-head">
+        <div>
+          <p className="kicker">Application planning</p>
+          <h1>Application calendar</h1>
+          <p>Save confirmed deadlines or review past recruiting cycles to plan a search.</p>
+        </div>
+        <a className="journey-link" href="#pattern-title">Past recruiting cycles ↓</a>
       </header>
 
       <section className="editorial-strip">
         <div className="margin-note">
           <h2>Dates on the board</h2>
-          <p>A calendar for stated deadlines. Roles without a fixed date stay separate below.</p>
+          <p>Only employer-stated dates appear here. Check the time zone before applying.</p>
         </div>
         <div>
-          {error && <div className="notice"><span>!</span><span>Could not load the calendar.</span></div>}
-          {!error && opportunities.length === 0 && <p>No current roles are available.</p>}
+          {dated.length > 0 && <p className="next-date"><strong>Next deadline</strong> · {formatOpportunityDate(dated[0].deadline!)} {deadlineNote(dated[0].deadline, dated[0].deadline_text)}</p>}
+          {error && <div className="notice" role="alert"><span>!</span><span>Could not load the calendar.</span></div>}
+          {opportunities.length >= 200 && <p>Showing the first 200 roles by deadline. Check the board for more.</p>}
+          {!error && !dated.length && <p className="journey-empty">No verified application dates today. <Link href="/explore">Explore career guides →</Link></p>}
           {dated.length > 0 && <DeadlinePlanner deadlines={dated.map((o) => ({
             id: o.id,
             title: o.title,
@@ -64,7 +68,7 @@ export default async function CalendarPage() {
             location: o.location,
             url: o.posting_url,
           }))} />}
-          {undated.length > 0 && <section className="undated-section" aria-labelledby="undated-title">
+          {undated.length > 0 && <details className="undated-section"><summary>{undated.length} {undated.length === 1 ? 'role' : 'roles'} without a verified deadline</summary>
             <header>
               <h2 id="undated-title">No verified deadline</h2>
               <p>We do not have a confirmed calendar date for these roles. Check the employer posting before applying.</p>
@@ -78,12 +82,12 @@ export default async function CalendarPage() {
                   <p><strong>{o.company_name}</strong>{o.location ? ` · ${o.location}` : ''}</p>
                   <p>{timingFallbackLabel(o.deadline_text)}</p>
                   {needsConfirmation(o, now) && <p>Check availability with the employer.</p>}
-                  {o.posting_url && <p><a href={o.posting_url} target="_blank" rel="noopener noreferrer nofollow">Official posting ↗</a></p>}
+                  {o.posting_url && <p><a href={o.posting_url} target="_blank" rel="noopener noreferrer nofollow">View posting →</a></p>}
                 </div>
               </li>
             ))}
             </ol>
-          </section>}
+          </details>}
         </div>
       </section>
 
@@ -91,11 +95,10 @@ export default async function CalendarPage() {
         <div className="calendar-pattern-summary">
           <p className="calendar-pattern-eyebrow">From the club&apos;s historical record</p>
           <h2 id="pattern-title">
-            {HISTORICAL_ARCHIVE_SUMMARY.roles} roles across{' '}
-            {HISTORICAL_ARCHIVE_SUMMARY.normalizedEmployers} employers.
+            {HISTORICAL_ARCHIVE_SUMMARY.roles} past roles in two cycles.
           </h2>
           <p className="calendar-collection-note">
-            Collected from fall 2025 through spring 2026 using LinkedIn, employer career
+            Collected across the 2024–25 and 2025–26 cycles using LinkedIn, employer career
             sites, program pages, and broader web searches.
           </p>
           <dl className="calendar-archive-metrics">
@@ -115,10 +118,10 @@ export default async function CalendarPage() {
         </div>
         <div className="calendar-season">
           <div className="calendar-chart-head">
-            <p className="calendar-chart-label">When dated roles first appeared</p>
+            <p className="calendar-chart-label">When the club recorded roles</p>
             <div className="calendar-season-insight">
               <strong>{autumnPeakShare}%</strong>
-              <span>appeared in October or November.</span>
+              <span>were recorded in October or November.</span>
             </div>
           </div>
           <ol className="calendar-bars" aria-label="Historical recruiting activity by month">
@@ -137,8 +140,8 @@ export default async function CalendarPage() {
             ))}
           </ol>
           <p className="calendar-pattern-caveat">
-            <strong>Start monitoring in September.</strong>
-            <span>Past timing is a clue, not a deadline.</span>
+            <strong>Consider starting in September.</strong>
+            <span>The archive reflects club searches. Employer dates may change.</span>
           </p>
         </div>
       </section>

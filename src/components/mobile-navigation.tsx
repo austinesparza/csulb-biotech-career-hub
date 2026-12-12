@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRef } from 'react';
 
 const LINKS = [
+  ['/explore', 'Explore careers'],
+  ['/explore/compare', 'Compare fields'],
   ['/internships', 'Opportunities'],
   ['/calendar', 'Calendar'],
   ['/eligibility', 'Application help'],
@@ -20,8 +22,17 @@ export function MobileNavigation() {
   }
 
   return (
-    <details className="mobile-nav" ref={detailsRef}>
-      <summary aria-label="Open navigation">
+    <details className="mobile-nav" ref={detailsRef}
+      onKeyDown={event => {
+        if (event.key === 'Escape') {
+          closeNavigation();
+          detailsRef.current?.querySelector('summary')?.focus();
+        }
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) closeNavigation();
+      }}>
+      <summary aria-label="Menu">
         <span aria-hidden="true" />
         <span aria-hidden="true" />
         <span aria-hidden="true" />

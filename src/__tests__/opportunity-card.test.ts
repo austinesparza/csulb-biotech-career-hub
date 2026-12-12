@@ -94,7 +94,7 @@ describe('posting evidence and CTA labels', () => {
       posting_url: 'https://www.linkedin.com/jobs/view/example-123',
       company_website: 'https://example.com/',
     });
-    expect(postingLinkLabel(linkedIn)).toBe('View LinkedIn posting ↗');
+    expect(postingLinkLabel(linkedIn)).toBe('View LinkedIn posting →');
     expect(sourceEvidenceLabel(linkedIn)).toBe('LinkedIn job posting');
   });
 
@@ -103,7 +103,7 @@ describe('posting evidence and CTA labels', () => {
       posting_url: 'https://careers.example.com/jobs/123',
       company_website: 'https://www.example.com/',
     });
-    expect(postingLinkLabel(employer)).toBe('Official posting ↗');
+    expect(postingLinkLabel(employer)).toBe('Official posting →');
     expect(sourceEvidenceLabel(employer)).toBe('Employer application page');
   });
 
@@ -111,7 +111,7 @@ describe('posting evidence and CTA labels', () => {
     const greenhouse = opportunity({
       posting_url: 'https://job-boards.greenhouse.io/example/jobs/123',
     });
-    expect(postingLinkLabel(greenhouse)).toBe('Official posting ↗');
+    expect(postingLinkLabel(greenhouse)).toBe('Official posting →');
     expect(sourceEvidenceLabel(greenhouse)).toBe('Employer application page');
   });
 

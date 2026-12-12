@@ -184,8 +184,8 @@ describe('employer logo presentation', () => {
     expect(companyLogoAsset('Employer not recorded')).toBeNull();
   });
 
-  it('opens the directory on current employers so the first view is actionable', () => {
-    expect(directory).toContain("useState<DirectoryFilter>('current')");
+  it('keeps employers discoverable before any openings are posted', () => {
+    expect(directory).toContain("localOnly ? 'local' : 'all'");
   });
 
   it('uses fit metadata in every public employer-mark surface', () => {

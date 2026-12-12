@@ -9,3 +9,8 @@ export function createPublicServerClient() {
     { auth: { persistSession: false } },
   );
 }
+
+/** Bound optional board data so a slow feed cannot hold back a guide or archive. */
+export function publicFeedSignal() {
+  return AbortSignal.timeout(3500);
+}

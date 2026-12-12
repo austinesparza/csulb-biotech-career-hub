@@ -1,0 +1,296 @@
+/* Shared student surfaces. Keep the existing officer palette and forms independent. */
+:root {
+  --forest: #103e35;
+  --marine: #062724;
+  --sea: #bcf2d6;
+  --sun: #ffc455;
+  --ochre: #79500d;
+  --muted: #515c56;
+  --rule: #cfdbd3;
+  --measure: 64ch;
+  --space-section: clamp(36px, 4.1vw, 64px);
+  --headline: clamp(2.55rem, 4.6vw, 4.5rem);
+  --section-title: clamp(2rem, 3vw, 3.1rem);
+}
+html {scroll-padding-top: 90px}
+.masthead {background: var(--paper); backdrop-filter: none; border-color: var(--rule)}
+.masthead-inner {min-height: 72px; gap: clamp(12px,1.5vw,24px)}
+.brand-lockup .brand-name {font-size: 1.34rem; letter-spacing: -.035em}
+.brand-lockup .brand-campus {color: var(--ochre)}
+.masthead .site-nav a {padding-inline: clamp(7px,.9vw,16px); color: var(--forest); font-size: .9rem}
+.masthead-action {gap: 14px; font-size: .9rem; min-height: 44px}
+.site-footer-compact :is(.footer-title span, .footer-links > div > span), .prepare-page-reduced .resource-status {color: var(--ochre)}
+.site-footer-compact .footer-links > div > span {font-size: .77rem; font-weight: 700}
+.site-footer-compact .footer-links a {font-size: .9rem; padding-block: 3px}
+.site-footer-compact .footer-links a:hover, .masthead .brand-lockup:hover .brand-product {text-decoration: underline}
+.site-footer-compact .footer-links > div {min-width: 0}
+:where(.journal, .field-guide, .compare, .company-page, .collection, .timing, .jobs) {
+  --ink-faint: var(--muted);
+  color: var(--marine);
+}
+:where(.journal, .field-guide, .collection, .compare, .journey-head, .guide-next) :is(h1,h2,h3) {
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+:is(.journey-head, .compare, .field-cover) h1 {font-size: var(--headline)}
+:is(.finder, .journal, .chapter, .guide-next, .compare-sheet) h2 {font-size: var(--section-title)}
+.journey-head, .finder-heading, .finder-foot, .search-context {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+}
+.journey-head {align-items: end; padding-block: var(--space-section) 32px; border-bottom: 1px solid var(--rule)}
+.journey-head > div {flex: 1 1 540px}
+.journey-head h1 + p, .compare h1 + p, .guide-next h2 + p {
+  margin-top: 14px; max-width: var(--measure); font-size: 1.08rem; color: var(--muted); line-height: 1.55;
+}
+.kicker {
+  display: flex; align-items: center; gap: 10px; text-transform: uppercase;
+  color: var(--forest); font: 720 .76rem/1.4 var(--sans); letter-spacing: .14em; margin: 0 0 16px;
+}
+.kicker::before {content: ''; width: 26px; height: 2px; background: var(--gold-mark)}
+.journey-button, .journey-link, .clear-search {
+  display: inline-flex; align-items: center; justify-content: center; gap: 14px;
+  color: var(--forest); font: 680 .94rem/1.4 var(--sans); min-height: 44px; text-decoration: none;
+}
+.journey-link:hover, .clear-search, .journey-empty :is(button,a), .chapter p a, .guide-rows a, .field-refs a, .directory-actions a, .finder-count a {text-decoration: underline; text-underline-offset: 4px}
+.journey-button {
+  min-height: 50px; padding: 13px 22px; background: var(--forest); color: white; border-radius: 4px;
+}
+.journey-button:hover {background: var(--marine); color: white}
+.journey-empty {margin-block: 18px; background: #edf3ed; padding: 24px; color: var(--forest)}
+.journey-empty h2 {font-size: 1.6rem; margin-bottom: 10px}
+.journey-empty p {margin-bottom: 12px}
+.journey-empty :is(a,button) {color: var(--forest); font-weight: 670}
+.journey-link span, .journey-button span {font-size: 1.24rem; line-height: 1}
+.journey-link:hover span, .journey-button:hover span {transform: translateX(2px)}
+
+/* The photograph occupies the right side of the spread. Only the caption overlaps it. */
+.site-main > .journal {width: 100%; padding: 0}
+.journal .home-zebrafish-coda {position: relative}
+.cover {background: #041f1f; color: var(--paper); overflow: hidden}
+.cover-spread {display: grid; grid-template-columns: 1fr 1fr; isolation: isolate}
+.cover-copy {padding-block: clamp(56px, 6vw, 94px); z-index: 1; align-self: center}
+.cover-copy .kicker {color: var(--sea); margin-bottom: 24px}
+.cover-copy .kicker::before {background: var(--sun)}
+.cover h1 {font-size: clamp(3rem, 6.25vw, 6.35rem); line-height: 1; letter-spacing: -.049em; font-weight: 400}
+.cover h1 em {color: var(--sea); font-style: italic}
+.cover h1 + p {max-width: 42ch; margin-top: 24px; line-height: 1.55; font-size: clamp(1rem,1.22vw,1.21rem); color: #e4ede9}
+.cover-links {display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin-top: 32px}
+.cover-links .journey-button {color: var(--marine); background: var(--sun)}
+.cover-links .journey-button:hover {background: #ffda86}
+.cover-links .journey-link {color: white}
+.plate {position: relative; min-width: 0; margin: 0}
+.plate img {
+  width: calc(100% + 12vw) !important; max-width: none; left: -6vw !important;
+  object-fit: cover; mix-blend-mode: screen;
+  mask-image: linear-gradient(90deg, transparent, black 30%, black 90%, transparent);
+}
+.plate::after {content:''; position: absolute; inset: 0 -10vw 0 -6vw; background: linear-gradient(0deg,#041f1f 0%, transparent 32%); pointer-events:none}
+.plate figcaption {position: absolute; z-index: 1; bottom: 24px; right: 0; left: 8%; display: flex; align-items: center; gap: 8px}
+.plate figcaption > span {margin-right: auto}
+.plate figcaption a {display: inline-block; color: white; padding: 9px 0; font-size: .89rem; font-weight: 600; line-height: 1.4}
+.plate figcaption a:hover {text-decoration: underline}
+.plate small {font: .75rem var(--mono); color: var(--sea); padding-right: 8px}
+.plate button {background: #062724ab; color: white; border: 1px solid #c9ded1; border-radius: 50%; width: 44px; height: 44px; flex-shrink: 0; font-size: 1.2rem}
+.plate button:hover {background: var(--paper); color: var(--marine)}
+.cover :focus-visible, .field-cover figure :focus-visible {outline-color: var(--sun)}
+.finder {padding-block: var(--space-section)}
+.collection .finder {padding-top: 28px}
+.interest-bar {display: flex; gap: 8px; flex-wrap: wrap; margin-block: 22px 26px}
+.interest-bar button {border: 1px solid #879a8e; border-radius: 32px; background: transparent; color: var(--forest); padding: 8px 18px; min-height: 42px; line-height: 1.35; font-size: .9rem; font-weight: 600}
+.interest-bar button:hover {background: #eaf0e9}
+.interest-bar button[aria-pressed=true] {background: var(--forest); color: white; border-color: var(--forest)}
+.interest-bar button:disabled {opacity: .65; cursor: default}
+.finder-count {margin: -4px 0 20px; color: var(--muted); font-size: .93rem}
+.finder-search {display:flex; align-items:center; gap: 10px; background: white; border: 1px solid #83938a; border-radius: 4px; padding-inline: 14px; width: min(100%,425px)}
+.finder-search input {min-width: 0; width: 100%; min-height: 48px; color: var(--marine); background: transparent}
+.finder-search input::placeholder, .directory-search input::placeholder, .jobs input::placeholder {color: #546358; opacity: 1}
+.finder-search input:focus {outline: none}
+.finder-search:focus-within {outline: 3px solid var(--gold-mark); outline-offset: 3px}
+.field-grid {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 42px 24px; list-style:none}
+.field-tile {display: block; color: var(--marine); text-decoration: none}
+.tile-art {display: block; position: relative; background: #d6e5dc; overflow: hidden; aspect-ratio: 1.96; border-radius: 4px}
+.tile-art img, .field-cover img {object-fit: cover}
+.field-tile h3 {display:flex; align-items: start; justify-content: space-between; gap: 10px; margin: 16px 0 8px; font-size: clamp(1.52rem, 2.1vw, 2.05rem); font-weight: 500; letter-spacing: -.031em}
+.field-tile h3 span {font: 500 1.3rem var(--sans); color: var(--forest)}
+.field-tile p {font-size: 1rem; color: var(--muted); max-width: 39ch; line-height: 1.5}
+.field-tile:hover h3, .compare-sheet h2 a:hover, .guide-next a:hover {text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px}
+.finder-foot {row-gap: 2px; margin-top: 20px; border-top: 1px solid var(--rule); padding-top: 12px}
+.journal .featured-ledger {border-top: 2px solid var(--forest); padding-block: 34px var(--space-section)}
+.journal .featured-ledger header {margin-bottom: 22px}
+.journal .featured-list a {padding-block: 17px}
+.journal .featured-role strong {font-size: 1.18rem}
+.journal .featured-role small, .journal .featured-list time {font-size: .88rem; color: var(--muted)}
+.logo-fallback {display: block; font: 650 .95rem/1.2 var(--sans); color: var(--forest); overflow-wrap: anywhere}
+.logo-surface-dark .logo-fallback {color: white}
+.trail {margin-block: 18px}
+.field-cover {display: grid; grid-template-columns: 1.05fr 1fr; background: var(--marine); color: white; border-radius: 5px; overflow: hidden}
+.field-cover > div {padding: clamp(28px,4vw,66px)}
+.field-cover h1 {font-size: clamp(2.4rem, 4vw, 4rem)}
+.field-cover .kicker {color: var(--sea)}
+.field-cover h1 + p {font-size: clamp(1.06rem,1.48vw,1.37rem); max-width: 36ch; color: #e1f3ec; margin: 20px 0 28px; line-height: 1.5}
+.field-cover .journey-button {color: var(--marine); background: var(--sea)}
+.field-cover .journey-button:hover {background: white}
+.field-cover figure {position: relative; min-height: 290px; margin: 0}
+.field-cover figcaption {position: absolute; bottom: 0; left:0; right:0; padding: 40px 22px 18px; background: linear-gradient(transparent,#001716f5 62%); color: white; font-size: .88rem}
+.field-cover figcaption a {color: var(--sea); text-decoration: underline}
+.chapter {display: grid; grid-template-columns: 30% 1fr; gap: 7%; padding-block: var(--space-section)}
+.chapter + .chapter {border-top: 1px solid var(--rule)}
+.chapter > div {display: grid; gap: 25px; justify-items: start; align-content: start; max-width: var(--measure)}
+.chapter h3 {font-size: 1.6rem; letter-spacing: -.02em; margin-bottom: 8px}
+.chapter p, .compare-sheet p {font-size: 1.04rem; color: var(--muted); line-height: 1.6}
+.chapter .guide-note {font-size: .94rem}
+.guide-rows > li {display: grid; gap: 4px; padding-block: 14px; border-bottom: 1px solid var(--rule)}
+.guide-rows span {font-size: .94rem; color: var(--muted)}
+.skill-list, .field-refs {display: flex; flex-wrap: wrap; gap: 8px}
+.skill-list li {font-size: .91rem; background: #e6f0e8; color: var(--forest); padding: 5px 10px; border-radius: 3px}
+.guide-next {background: #e6f0e8; margin-bottom: var(--space-section); padding: clamp(24px, 4vw, 54px)}
+.guide-next h2 a, .compare-sheet h2 a {color: var(--forest)}
+.field-refs {gap: 6px 18px; margin-top: 12px; font-size: .9rem; font-weight: 600}
+.compare-pick, .directory-search {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) auto; gap: 16px; align-items: end; margin-block: 28px}
+.directory-search {grid-template-columns: repeat(3,minmax(0,1fr)) auto}
+:is(.directory-search, .compare-pick) label {font-size: .91rem; font-weight: 650; min-width: 0}
+:is(.directory-search,.compare-pick) :is(select, input), .jobs .filters :is(input:not([type=checkbox]),select) {display:block; min-width: 0; width: 100%; height: 50px; margin-top: 6px; padding-inline: 12px; color: var(--marine); background-color: white; font-weight: 400; font-size: 1rem; border: 1px solid #829488; border-radius: 4px; text-overflow: ellipsis}
+.compare-sheet {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 5%; padding-block: 12px var(--space-section)}
+.compare-sheet article {display:grid; grid-template-rows: subgrid; grid-row:span 8; align-items: start; justify-items:start}
+.compare-sheet .tile-art {width: 100%; aspect-ratio: 3}
+.compare-sheet article > div:not(.tile-art) {border-top: 1px solid var(--rule); padding-top: 18px; width: 100%}
+.compare-sheet h3 {color: var(--forest); font: 700 .82rem/1.4 var(--sans); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px}
+.compare-sheet strong + p, .compare-sheet a + p {margin-top: 5px}
+
+/* The directory keeps prior evidence visible without counting it as a current opportunity. */
+.directory-note {max-width: 75ch; color: var(--muted); margin: 0 0 18px; line-height: 1.5}
+.employer-list .past-sites {margin-top: 14px; font-size: .9rem; color: var(--muted)}
+.employer-list > li {display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(auto, 210px); align-items: start; gap: 28px; border-top: 1px solid var(--rule); padding-block: 32px; overflow-wrap: anywhere}
+.employer-list .company-directory-mark {width: 134px; height: 56px; color: var(--forest); font-size: 1.6rem}
+.employer-list h2:focus-visible {outline: 3px solid var(--gold-mark); outline-offset: 4px}
+.employer-list h2 {font-size: clamp(1.65rem, 2vw, 2rem); font-weight: 450; line-height: 1.15; letter-spacing: -.03em}
+.employer-list p {margin-top: 7px; color: var(--muted); font-size: .98rem; line-height: 1.52; max-width: var(--measure)}
+.directory-actions {display: grid; gap: 2px; justify-items: end; text-align: right; font-size: .94rem; font-weight: 600; color: var(--forest)}
+.directory-actions a, .field-refs a {display: inline-flex; align-items: center; min-height: 36px}
+.employer-list .company-history {max-height: none; overflow: visible; margin-top: 8px; border: none; padding: 0}
+.employer-list .company-history ol {max-height: none; overflow: visible; padding: 0}
+.employer-list .company-history li {background: #f0f4ed; padding: 16px}
+.employer-list .company-history span {font-size: .84rem; color: var(--muted); margin-right: 14px}
+.employer-list .company-history a {font-size: .94rem; color: var(--forest); text-decoration: underline}
+.employer-list .company-history h3 {font-size: 1.23rem; margin-block: 6px}
+.company-page summary, .timing .undated-section summary, .jobs .record-details summary {color: var(--forest); font: 660 .95rem/1.4 var(--sans); padding-block: 12px; cursor: pointer}
+.unattributed {margin-block: 16px var(--space-section); border-top: 1px solid var(--forest); padding-top: 18px}
+.jobs .board-shell {padding-top: 0; border-top: none}
+.jobs .filters {display: grid; grid-template-columns: 1.5fr 1.15fr 1fr 1fr auto; gap: 4px 14px; align-items: end; margin: 24px 0 0; padding-bottom: 10px}
+.jobs .filters label {min-width: 0; font-size: .91rem; display: block; font-weight: 650}
+.jobs .filters .paid-filter {grid-column: 1 / -2; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0}
+.jobs .filters .paid-filter input {width: 18px; height: 18px; accent-color: var(--forest)}
+.jobs .filters .clear-search {grid-column: -2 / -1}
+.jobs .primary-button {min-height: 48px; font-size: .94rem; background: var(--forest); color: white; border-radius: 4px}
+.jobs .primary-button:hover {background: var(--marine)}
+.search-context {padding: 0 0 14px; font-weight: 600; font-size: .92rem; color: var(--forest)}
+.search-context a {text-decoration: underline; text-underline-offset: 4px; padding-block: 9px}
+.jobs .opportunity-record:target {background-color: #e8f2eb; outline: 5px solid #e8f2eb}
+.jobs :is(.record-company-context,.record-variant-note,.record-tags span,.record-summary dt,.record-meta,.record-details-grid p) {font-size: .88rem; line-height: 1.45}
+.jobs .record-summary dt {font-size: .77rem; letter-spacing: .04em}
+.jobs .record-summary dd {font-size: 1rem; line-height: 1.4}
+.jobs .record-summary dd small {font-size: .9rem}
+.jobs .check-level {color: #81500c}
+.jobs .audience-switch button {min-height: 44px; font-size: .91rem}
+.jobs .record-details-grid {overflow-wrap: anywhere}
+.jobs .record-details-grid .field-refs {grid-column: 1 / -1}
+.timing .calendar-bars .is-peak .calendar-bar-count {color: var(--ochre)}
+.timing .deadline-month h3 {background-color: var(--forest)}
+.timing .undated-section {display: block; border-top: 1px solid var(--rule); margin: 26px 0 0; padding-top: 8px}
+.timing .undated-section .margin-note {padding-block: 12px}
+.timing .deadline-calendar-event {overflow: visible; overflow-wrap: anywhere}
+.timing .deadline-calendar-event :is(a,button), .timing .watchlist-card-head a {display: inline-block; min-height: 28px; padding-block: 5px}
+.timing .deadline-calendar-event p {font-size: .82rem; color: var(--forest); line-height: 1.4}
+.timing .deadline-calendar-event strong {font-size: .86rem}
+.timing .next-date {font-size: 1.1rem; margin-bottom: 16px; color: var(--forest)}
+.timing .deadline-planner-note {font-size: .94rem; line-height: 1.55; color: var(--muted)}
+@media (max-width: 980px) {
+  .masthead .brand-lockup {margin-right: auto}
+  .masthead .mobile-nav summary {grid-template-columns: 18px; min-width: 46px; justify-items: center}
+  .masthead .mobile-nav nav {overflow-y: auto; max-height: calc(100dvh - 88px); border-radius: 4px}
+  .masthead .mobile-nav nav a:last-child {background-color: var(--forest)}
+  .masthead .mobile-nav nav a {font-family: var(--sans); font-size: 1rem}
+}
+@media (max-width: 960px) {
+  .field-grid {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .cover-links {gap: 12px}
+  .cover-links .journey-button {padding-inline: 16px}
+  .employer-list > li {grid-template-columns: 130px minmax(0,1fr) minmax(auto,155px); gap: 16px}
+  .employer-list .company-directory-mark {width: 120px}
+  .jobs .filters {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px}
+  .jobs .filters > * {grid-column: auto}
+  .jobs .filters .primary-button {grid-row: 4; grid-column: 1 / -1}
+}
+@media (max-width: 740px) {
+  .cover-spread, .chapter, .field-cover, .compare-pick, .employer-list > li {grid-template-columns: minmax(0,1fr)}
+  .cover-copy {padding-block: 38px 8px}
+  .cover-copy .kicker {margin-bottom: 16px}
+  .cover h1 {font-size: clamp(2.6rem, 11.6vw,4.5rem)}
+  .cover h1 + p {margin-top: 16px}
+  .cover-links {margin-top: 20px; gap: 10px 22px}
+  .plate {min-height: clamp(236px, 65vw, 350px)}
+  .plate img {width: calc(100% + 20vw) !important; left: -10vw !important; mask-image: linear-gradient(0deg, transparent,black 28%,black 75%,transparent)}
+  .plate figcaption {bottom: 16px; left: 0}
+  .plate small {display: block}
+  .plate::after {inset: 0 -10vw; background: linear-gradient(0deg,#041f1f 0%,transparent 40%)}
+  .chapter {gap: 22px}
+  .field-cover > div {padding: 26px 22px}
+  .field-cover h1 {font-size: clamp(2.05rem,8.6vw,3rem); overflow-wrap: anywhere}
+  .field-cover figure {min-height: 210px}
+  .directory-search {grid-template-columns: 1fr 1fr}
+  .directory-search label:first-child, .directory-search button {grid-column: 1/-1}
+  .directory-actions {justify-items: start; text-align: left}
+  .employer-list > li {padding-block: 26px; gap: 12px}
+  .jobs .board-audience-row {display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 6px}
+  .jobs .audience-switch {display: grid; grid-template-columns: .64fr 1.5fr 1fr; width: 100%; max-width: none; justify-self: stretch; overflow: visible}
+  .jobs .audience-switch button {flex: 1; font-size: .85rem; padding-inline: 8px}
+  .jobs .audience-switch button span {display: none}
+  .company-page .journey-head {padding-block: 24px 16px; gap: 3px}
+  .company-page .journey-head .kicker {margin-bottom: 10px}
+  .company-page .journey-head h1 {font-size: 2rem}
+  .company-page .journey-head h1 + p {font-size: .98rem; margin-top: 10px}
+  .company-page .directory-search {margin-block: 14px; gap: 10px}
+  .company-page .interest-bar {margin-block: 12px 16px}
+  .jobs .journey-head {padding-block: 28px 15px; gap: 2px}
+  .jobs .journey-head h1 + p {font-size: .98rem}
+  .jobs .journey-head .kicker {display: none}
+  .jobs .journey-head h1 {font-size: 2.15rem}
+  .jobs .board-audience-row {margin: 4px 0}
+  .jobs .search-context {padding-bottom: 2px; font-size: .84rem}
+  .journal .home-zebrafish-copy {position: relative; inset: auto; width: 100%; padding: 2px 6% 36px}
+  .journal .home-zebrafish-copy h2 {max-width: 18ch; line-height: 1.04}
+  .journal .home-zebrafish-copy a {max-width: 360px; font-size: .93rem}
+  .jobs .filters .paid-filter {min-height: 44px; width: auto}
+  .jobs .record-summary {min-width: 0}
+}
+@media (max-width: 580px) {
+  .field-grid, .compare-sheet, .directory-search {grid-template-columns: minmax(0,1fr)}
+  .field-grid {gap: 30px}
+  .field-tile h3 {font-size: 1.65rem}
+  .compare-sheet {gap: 34px}
+  .compare-sheet article {grid-template-rows: auto; grid-row: auto; row-gap: 16px}
+  .compare-sheet .tile-art {aspect-ratio: 2.1}
+  .interest-bar button {padding-inline: 13px; font-size: .87rem}
+  .masthead .masthead-action {display: none}
+  .brand-lockup .brand-name {font-size: 1.08rem}
+  .jobs .filters {grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px 12px}
+  .jobs .filters .filter-search, .jobs .filters .filter-search + label {grid-column: 1 / -1}
+  .jobs .filters .primary-button {grid-row: 5}
+  .jobs .filters .paid-filter {font-size: .86rem}
+  .jobs .filters .paid-filter input {flex-shrink: 0}
+  .jobs .audience-switch button {font-size: .8rem; padding-inline: 4px}
+  .jobs .filters .clear-search {justify-content: end}
+}
+@media (max-width: 400px) {
+  .cover-links {gap: 10px 16px}
+  .cover-links :is(.journey-button,.journey-link) {font-size: .87rem; gap: 6px}
+  .cover-links .journey-button {padding-inline: 12px}
+  .cover h1 {font-size: 11.6vw}
+  .cover .kicker {font-size: .69rem}
+  .brand-lockup .brand-name {font-size: 1rem}
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-link:hover span, .journey-button:hover span {transform: none}
+}

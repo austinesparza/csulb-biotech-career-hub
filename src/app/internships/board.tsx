@@ -1,6 +1,8 @@
 'use client';
 
-import Image from 'next/image';
+import Link from 'next/link';
+import { EmployerLogo } from '@/components/employer-logo';
+import { fieldForFocus } from '@/lib/fields';
 import { useEffect, useMemo, useState } from 'react';
 import { companyLogoAsset } from '@/lib/companyLogos';
 import { campusDate, deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
@@ -62,7 +64,7 @@ function CompanyMark({ name }: { name: string }) {
   return (
     <div className={`company-mark${logo ? ` company-mark-logo logo-${logo.fit}${logo.surface ? ` logo-surface-${logo.surface}` : ''}${logo.presentation ? ` image-${logo.presentation}` : ''}` : ''}`}>
       {logo ? (
-        <Image src={logo.src} unoptimized={logo.src.startsWith('https://')} alt="" aria-hidden="true" width={180} height={64} />
+        <EmployerLogo src={logo.src} name={name} decorative />
       ) : (
         <span aria-hidden="true">{companyInitials(name)}</span>
       )}
@@ -144,7 +146,7 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
       <div className="board-audience-row">
         <nav className="audience-switch" aria-label="Filter by student level">
           {([
-            [undefined, 'All students', audienceCounts.all],
+            [undefined, 'All', audienceCounts.all],
             ['undergraduate', 'Undergraduate', audienceCounts.undergraduate],
             ['graduate', 'Graduate', audienceCounts.graduate],
           ] as const).map(([value, label, count]) => (
@@ -171,7 +173,7 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
       </div>
 
       <details className="preference-panel">
-        <summary>Tune the board for you <span>optional, saved on this device only</span></summary>
+        <summary>Search preferences <span>saved on this device</span></summary>
         <div className="preference-content">
           {focuses.length > 0 && (
             <div>
@@ -201,7 +203,7 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
       </details>
 
       {visibleOpportunities.length === 0 ? (
-        <div className="notice"><span>◇</span><span>No roles match this student level. Try All students or another search.</span></div>
+        <div className="journey-empty" role="status">No roles match this student level. Choose All or <Link href="/explore">explore careers</Link>.</div>
       ) : <div className="ledger">
         {groups.map((group, groupIndex) => (
           <section key={group.label ?? groupIndex}>
@@ -235,13 +237,13 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
     ? `${deadlinePassed ? 'Deadline passed' : 'Apply by'} ${formatOpportunityDate(o.deadline + 'T00:00:00Z')}`
     : timingFallbackLabel(o.deadline_text);
   const cutoff = deadlineNote(o.deadline, o.deadline_text);
-  const eligibility = o.eligibility ?? 'Confirm the degree and enrollment requirements in the live posting.';
+  const eligibility = o.eligibility || o.eligibility_evidence || 'Confirm the degree and enrollment requirements in the live posting.';
   const tags = opportunityTags(o).slice(0, 2);
   const companyContext = companyContextLine(o);
   const checked = o.last_checked_at ? formatOpportunityDate(o.last_checked_at) : null;
 
   return (
-    <li className="opportunity-record">
+    <li className="opportunity-record" id={'role-' + o.id}>
       <div className="record-aside">
         <CompanyMark name={o.company_name} />
       </div>
@@ -266,7 +268,7 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
           {o.start_date_text && <span>{o.start_date_text}</span>}
         </div>
         {needsConfirmation(o, referenceTime) && (
-          <p className="record-variant-note">Check availability with the employer.{checked && <> Last check {checked}.</>}</p>
+          <p className="record-variant-note check-level">Check availability with the employer.{checked && <> Last check {checked}.</>}</p>
         )}
         <div className="record-actions">
           {o.posting_url
@@ -278,7 +280,7 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
       <dl className="record-summary">
         <div>
           <dt>For</dt>
-          <dd className="eligible">{opportunityAudienceLabel(o)}</dd>
+          <dd className={o.eligibility_status === 'possible' ? 'check-level' : 'eligible'}>{opportunityAudienceLabel(o)}</dd>
         </div>
         <div>
           <dt>Deadline</dt>
@@ -295,11 +297,26 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
           <section>
             <h4>Eligibility details</h4>
             <p>{eligibility}</p>
+            {o.continued_enrollment_required === true && <p>Continued enrollment required.</p>}
+            {o.work_authorization && <p><strong>Work authorization</strong> · {o.work_authorization}</p>}
+            <Link href="/eligibility">Check your qualifications →</Link>
           </section>
           <section>
             <h4>Source check</h4>
             <p>{sourceEvidenceLabel(o)}{checked ? ` · Checked ${checked}` : ''}</p>
-            {!checked && <p>Open the live posting to confirm the current status.</p>}
+            <p>{needsConfirmation(o, referenceTime)
+              ? 'Availability needs confirmation. Check the employer posting.'
+              : 'The posting was open at the last check. Confirm before applying.'}</p>
+          </section>
+          <section>
+            <h4>Explore this work</h4>
+            <div className="field-refs">
+              {Array.from(new Set(o.scientific_lanes ?? [])).map(lane => {
+                const guide = fieldForFocus(lane);
+                return guide && <Link key={lane} href={'/explore/' + guide.id}>{guide.title} →</Link>;
+              })}
+              <Link href={'/companies?q=' + encodeURIComponent(o.company_name)}>Employer directory →</Link>
+            </div>
           </section>
           {o.public_notes && (
             <section>
@@ -313,7 +330,7 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
               <p>{o.company_description}</p>
               {o.company_location && <p>Company locations: {o.company_location}</p>}
               {o.company_website && (
-                <a href={o.company_website} target="_blank" rel="noopener noreferrer nofollow">Company website ↗</a>
+                <a href={o.company_website} target="_blank" rel="noopener noreferrer nofollow">Company website →</a>
               )}
             </section>
           )}

@@ -7,6 +7,7 @@ type WatchFilter = 'all' | WatchEvidence;
 
 export function CalendarWatchlist({ employers }: { employers: WatchedEmployer[] }) {
   const [filter, setFilter] = useState<WatchFilter>('all');
+  const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -41,26 +42,28 @@ export function CalendarWatchlist({ employers }: { employers: WatchedEmployer[] 
         </div>
       </div>
       <p className="watchlist-count" aria-live="polite">{visible.length} search target{visible.length === 1 ? '' : 's'}</p>
+      {!visible.length && <p className="journey-empty">No matching organizations. <button type="button" onClick={() => {setQuery(''); setFilter('all');}}>Reset search</button></p>}
       <ol className="watchlist-grid">
-        {visible.map((item) => (
+        {visible.slice(0, expanded ? visible.length : 6).map((item) => (
           <li key={item.employer}>
             <div className="watchlist-card-head">
               <span>{item.evidence === 'club archive' ? 'Seen in club records' : 'Wider biotech watch'}</span>
-              <a href={item.source} target={item.source.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer nofollow" aria-label={`Open ${item.employer} careers page`}>↗</a>
+              <a href={item.source} target={item.source.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer nofollow" aria-label={`Open ${item.employer} careers page`}>→</a>
             </div>
             <h3>{item.employer}</h3>
             <p>{item.category}</p>
             {item.observedMonths.length > 0 ? (
               <dl>
-                <div><dt>First recorded</dt><dd>{item.observedMonths.map(monthName).join(', ')}</dd></div>
+                <div><dt>Observed months</dt><dd>{item.observedMonths.map(monthName).join(', ')}</dd></div>
                 <div><dt>Patterns to search</dt><dd>{item.programTerms.slice(0, 2).join(' · ')}</dd></div>
               </dl>
             ) : (
-              <p className="watchlist-learning">No club-cycle timing yet. Search regularly and label what we find.</p>
+              <p className="watchlist-learning">No club-cycle timing yet. Check the organization’s site for updates.</p>
             )}
           </li>
         ))}
       </ol>
+      {visible.length > 6 && <button type="button" className="journey-link" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? 'Show fewer employers' : 'Show all ' + visible.length + ' employers'}</button>}
     </div>
   );
 }

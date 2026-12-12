@@ -1,168 +1,116 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { companyLogoAsset } from '@/lib/companyLogos';
+import { EmployerLogo } from '@/components/employer-logo';
+import { FIELDS, getField } from '@/lib/fields';
+import type { DirectoryCompany } from '@/lib/employerDirectory';
+import { employerMatches, localHistory } from '@/lib/employerSearch';
 
-export interface PublicCompany {
-  id: string;
-  name: string;
-  website: string | null;
-  location: string | null;
-  industry_tags: string[];
-  description: string | null;
-  open_count: number;
-}
+const PAGE_SIZE = 15;
 
-export interface HistoricalRole {
-  id: string;
-  source: string;
-  cycle: string;
-  companyKey: string;
-  company: string;
-  title: string;
-  url: string;
-  location: string | null;
-  eligibility: string | null;
-  focus: string;
-  deadlineText: string | null;
-  startText: string | null;
-  paidStatus: string;
-  applicationType: string | null;
-  notes: string | null;
-  dateAdded: string | null;
-}
-
-export interface DirectoryCompany extends PublicCompany {
-  historical_roles: HistoricalRole[];
-}
-
-type DirectoryFilter = 'all' | 'current' | 'archive';
-
-function initials(name: string): string {
-  return name.split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase() ?? '').join('');
-}
-
-export function CompanyDirectory({
-  companies,
-  currentUnavailable = false,
-}: {
-  companies: DirectoryCompany[];
-  currentUnavailable?: boolean;
+export function CompanyDirectory({companies, currentUnavailable, initialField, initialQuery, localOnly}: {
+  companies: DirectoryCompany[]; currentUnavailable: boolean; initialField: string; initialQuery: string; localOnly: boolean;
 }) {
-  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [query, setQuery] = useState(initialQuery);
+  const [field, setField] = useState(initialField);
   const [sector, setSector] = useState('');
-  const [status, setStatus] = useState<DirectoryFilter>('current');
-  const sectors = useMemo(() => (
-    [...new Set(companies.flatMap((company) => company.industry_tags ?? []))]
-      .filter(Boolean)
-      .toSorted((a, b) => a.localeCompare(b))
-  ), [companies]);
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return companies.filter((company) => {
-      const searchable = `${company.name} ${company.location ?? ''} ${(company.industry_tags ?? []).join(' ')} ${company.description ?? ''} ${company.historical_roles.map((role) => `${role.title} ${role.location ?? ''} ${role.focus}`).join(' ')}`.toLowerCase();
-      return (!needle || searchable.includes(needle))
-        && (!sector || company.industry_tags?.includes(sector))
-        && (status === 'all'
-          || (status === 'current' && company.open_count > 0)
-          || (status === 'archive' && company.historical_roles.length > 0));
-    });
-  }, [companies, query, sector, status]);
+  const [status, setStatus] = useState<'all' | 'current' | 'archive' | 'local'>(localOnly ? 'local' : 'all');
+  const sectors = [...new Set(companies.flatMap(c => c.industry_tags ?? []))].sort();
+  const matches = companies.filter(c => employerMatches(c, query, sector, field));
+  const groups = {
+    all: matches,
+    current: matches.filter(c => c.open_count > 0),
+    local: matches.filter(c => localHistory(c).length > 0),
+    archive: matches.filter(c => c.historical_roles.length),
+  };
+  const filtered = groups[status];
+  const displayed = filtered.slice(0, limit);
 
-  const currentCount = companies.filter((company) => company.open_count > 0).length;
-  const archiveCount = companies.filter((company) => company.historical_roles.length > 0).length;
-  const roleCount = companies.reduce((sum, company) => sum + company.historical_roles.length, 0);
+  function showMore() {
+    const next = displayed.length;
+    setLimit(limit + PAGE_SIZE);
+    requestAnimationFrame(() => document.getElementById('employer-' + next)?.focus());
+  }
 
   return (
     <>
-      <div className="company-directory-summary">
-        <div><strong>{currentCount}</strong><span>employers with current openings</span></div>
-        <div><strong>{archiveCount}</strong><span>employers in earlier searches</span></div>
-        <div><strong>{roleCount}</strong><span>historical roles preserved</span></div>
-      </div>
-      {currentUnavailable && (
-        <p className="company-current-warning">Current employer data is temporarily unavailable. Historical records are still shown below.</p>
-      )}
-      <div className="company-status-tabs" aria-label="Show employers by record status">
-        {([
-          ['all', `All employers ${companies.length}`],
-          ['current', `Current openings ${currentCount}`],
-          ['archive', `Historical record ${archiveCount}`],
-        ] as const).map(([value, label]) => (
-          <button type="button" key={value} aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>
-        ))}
-      </div>
-      <div className="company-filters" aria-label="Company directory filters">
-        <label>
-          <span>Search</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Company, location, or sector" />
+      <div className="directory-search" onChange={() => setLimit(PAGE_SIZE)}>
+        <label>Search employers
+          <input type="search" value={query} maxLength={160} onChange={e => setQuery(e.target.value)} placeholder="Employer, city or earlier role" />
         </label>
-        <label>
-          <span>Sector</span>
-          <select value={sector} onChange={(event) => setSector(event.target.value)}>
-            <option value="">All sectors</option>
-            {sectors.map((value) => <option value={value} key={value}>{value}</option>)}
+        <label>Career field
+          <select value={field} onChange={e => setField(e.target.value)}>
+            <option value="">All fields</option>
+            {FIELDS.map(f => <option value={f.id} key={f.id}>{f.title}</option>)}
           </select>
         </label>
-        <span className="company-result-count">{filtered.length} employer{filtered.length === 1 ? '' : 's'}</span>
+        <label>Sector or role focus
+          <select value={sector} onChange={e => setSector(e.target.value)}>
+            <option value="">All sectors and roles</option>
+            {sectors.map(s => <option key={s}>{s}</option>)}
+          </select>
+        </label>
+        <button className="journey-link" type="button" onClick={() => {setQuery('');setField('');setSector('');setStatus('all');setLimit(PAGE_SIZE);}}>Reset</button>
       </div>
-
-      {filtered.length === 0 ? (
-        <p className="company-empty">No employers match those filters.</p>
-      ) : (
-        <ul className="company-directory-grid">
-          {filtered.map((company) => {
+      <div className="interest-bar" role="group" aria-label="Filter by employer history">
+        {([['all','All employers'], ['current','On the board'], ['archive','Past roles'], ['local','Southern California history']] as const).map(([key,label]) =>
+          <button type="button" key={key} disabled={currentUnavailable && key === 'current'}
+            aria-pressed={status === key} onClick={() => {setStatus(key); setLimit(PAGE_SIZE);}}>{label} {key === 'current' && currentUnavailable ? 'unavailable' : groups[key].length}</button>)}
+      </div>
+      <p className="finder-count" aria-live="polite">{filtered.length} employer{filtered.length === 1 ? '' : 's'}{field && <> · <Link href={'/explore/' + field}>{getField(field)?.title} guide →</Link></>}</p>
+      {status === 'local' && <p className="directory-note">These employers appeared in earlier club searches in Los Angeles, Orange, San Diego or Ventura County. Locations describe past roles. Current listings may be elsewhere.</p>}
+      {!filtered.length ? <div className="journey-empty">
+        No matching employers. {status !== 'all' && <button type="button" onClick={() => setStatus('all')}>Include all employers</button>}{' '}
+        <Link href="/explore">Explore other fields →</Link>
+      </div> : (
+        <ul className="employer-list">
+          {displayed.map((company, index) => {
+            const history = status === 'local' ? localHistory(company) : company.historical_roles;
+            const locations = [...new Set(history.map(role => role.location).filter(Boolean))];
             const logo = companyLogoAsset(company.name);
             return (
-              <li key={company.id} className="company-directory-card">
-                <div className="company-directory-topline">
-                  <div className={`company-directory-mark${logo ? ` has-logo logo-${logo.fit}${logo.surface ? ` logo-surface-${logo.surface}` : ''}${logo.presentation ? ` image-${logo.presentation}` : ''}` : ''}`}>
-                    {logo
-                      ? <Image src={logo.src} unoptimized={logo.src.startsWith('https://')} alt="" aria-hidden="true" width={180} height={64} />
-                      : <span aria-hidden="true">{initials(company.name)}</span>}
-                  </div>
-                  <div className="company-record-badges">
-                    {company.open_count > 0 && <span className="company-current-badge">Current</span>}
-                    {company.historical_roles.length > 0 && <span className="company-archive-badge">Archive</span>}
-                  </div>
+              <li key={company.id}>
+                <div className={`company-directory-mark${logo ? ` has-logo logo-${logo.fit}${logo.surface ? ' logo-surface-' + logo.surface : ''}${logo.presentation ? ' image-' + logo.presentation : ''}` : ''}`}>
+                  {logo ? <EmployerLogo src={logo.src} name={company.name} decorative /> :
+                    <span aria-hidden="true">{company.name.split(' ').slice(0, 2).map(s => s[0]).join('')}</span>}
                 </div>
-                <div className="company-directory-heading">
-                  <h2>{company.name}</h2>
-                </div>
-                {company.location && <p className="company-location">{company.location}</p>}
-                {company.industry_tags?.length > 0 && (
-                  <div className="company-tags">
-                    {company.industry_tags.slice(0, 4).map((tag) => <span key={tag}>{tag}</span>)}
+                <div>
+                  <h2 tabIndex={-1} id={'employer-' + index}>{company.name}</h2>
+                  <p>{[company.sector || company.industry_tags?.slice(0, 2).join(' · '), company.location].filter(Boolean).join(' · ')}</p>
+                  {company.description && <p>{company.description}</p>}
+                  <div className="field-refs">
+                    {company.fields.map(id => <Link key={id} href={'/explore/' + id}>{getField(id)?.title} →</Link>)}
                   </div>
-                )}
-                {company.description && <p className="company-description">{company.description}</p>}
-                {company.historical_roles.length > 0 && (
-                  <details className="company-history">
-                    <summary>{company.historical_roles.length} earlier role{company.historical_roles.length === 1 ? '' : 's'}</summary>
-                    <ol>
-                      {company.historical_roles.map((role) => (
-                        <li key={role.id}>
-                          <div><span>{role.cycle}</span><span>{role.focus}</span></div>
-                          <h3>{role.title}</h3>
-                          <p>{[role.location, role.deadlineText].filter(Boolean).join(' · ')}</p>
-                          <a href={role.url} target="_blank" rel="noopener noreferrer nofollow">Archived source <span aria-hidden="true">↗</span></a>
-                        </li>
-                      ))}
-                    </ol>
-                    <p className="company-history-note">Past listing. Use it to recognize a program or search window, not as proof that applications are open now.</p>
-                  </details>
-                )}
-                <div className="company-links">
-                  {company.open_count > 0 && <Link href={`/internships?q=${encodeURIComponent(company.name)}`}>See {company.open_count} current opening{company.open_count === 1 ? '' : 's'} <span aria-hidden="true">→</span></Link>}
-                  {company.website && <a href={company.website} target="_blank" rel="noopener noreferrer nofollow">Company site <span aria-hidden="true">↗</span></a>}
+                  {locations.length > 0 && <p className="past-sites">Past locations · {locations.join(' / ')}</p>}
+                  {history.length > 0 && <details key={status} className="company-history">
+                    <summary>{history.length} past role{history.length === 1 ? '' : 's'}</summary>
+                    <ol>{history.map(r => <li key={r.id}>
+                      <div><span>{r.cycle}</span><span>{r.focus}</span></div>
+                      <h3>{r.title}</h3>
+                      {r.location && <p>{r.location}</p>}
+                      <a href={r.url} target="_blank" rel="noopener noreferrer nofollow">Archived source →</a>
+                    </li>)}</ol>
+                    <p className="company-history-note">Earlier posts may have expired. Verify new openings with the employer.</p>
+                  </details>}
+                </div>
+                <div className="directory-actions">
+                  {company.open_count > 0 &&
+                    <Link className="journey-link" href={'/internships?q=' + encodeURIComponent(company.name)}>{company.open_count} listed role{company.open_count === 1 ? '' : 's'} →</Link>}
+                  {company.website && <a href={company.website} target="_blank" rel="noopener noreferrer nofollow">Employer site →</a>}
+                  {company.resources.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noreferrer">{company.resources.length > 1 ? name : 'Explore organization'} →</a>)}
                 </div>
               </li>
             );
           })}
         </ul>
       )}
+      {filtered.length > displayed.length &&
+        <button type="button" className="journey-button" onClick={showMore}>
+          Show {Math.min(PAGE_SIZE, filtered.length - displayed.length)} more employers ({filtered.length - displayed.length} remaining)
+        </button>}
     </>
   );
 }

@@ -123,9 +123,9 @@ function isEmployerAtsPosting(opportunity: PublicOpportunity): boolean {
 }
 
 export function postingLinkLabel(opportunity: PublicOpportunity): string {
-  if (isLinkedInPosting(opportunity)) return 'View LinkedIn posting ↗';
-  if (isEmployerOwnedPosting(opportunity) || isEmployerAtsPosting(opportunity)) return 'Official posting ↗';
-  return 'View posting ↗';
+  if (isLinkedInPosting(opportunity)) return 'View LinkedIn posting →';
+  if (isEmployerOwnedPosting(opportunity) || isEmployerAtsPosting(opportunity)) return 'Official posting →';
+  return 'View posting →';
 }
 
 export function sourceEvidenceLabel(opportunity: PublicOpportunity): string {

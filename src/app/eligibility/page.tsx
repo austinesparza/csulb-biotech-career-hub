@@ -113,6 +113,13 @@ export default function PreparationPage() {
         </div>
       </section>
 
+      <section className="guide-next site-wrap">
+        <p className="kicker">After graduation</p>
+        <h2>Do you need to return to school?</h2>
+        <p>Look for a required graduation window or a return-to-school clause. A listing for graduate students may require active enrollment. Search for postbaccalaureate programs and research assistant roles that accept completed degrees.</p>
+        <div className="field-refs"><Link href="/internships?q=post-baccalaureate">Search the board →</Link>
+          <Link href="/companies">Explore employers →</Link><Link href="/explore/compare">Compare fields →</Link></div>
+      </section>
       <section className="role-evaluation site-wrap" aria-labelledby="evaluation-title">
         <header>
           <h2 id="evaluation-title">Things to consider</h2>
