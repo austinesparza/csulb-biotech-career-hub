@@ -11,6 +11,7 @@ export interface OpportunityCorrectionDraft {
   focusArea: string;
   deadline: string;
   deadlineText: string;
+  dateBasis?: 'stated' | 'unknown' | 'historical_pattern';
   startDateText: string;
   paidStatus: PaidStatus;
   applicationType: string;
@@ -19,6 +20,7 @@ export interface OpportunityCorrectionDraft {
   audienceBucket: AudienceBucket;
   audienceReason: string;
   graduateStage: GraduateStage;
+  eligibilityStatus?: 'confirmed' | 'possible';
   eligibilityEvidence: string;
   workAuthorization: string;
 }
@@ -60,6 +62,7 @@ export function buildPublishedCorrection(
   if (deadline && !isIsoDate(deadline)) {
     throw new Error('Deadline must be a valid date in YYYY-MM-DD format');
   }
+  if (draft.dateBasis === 'stated' && !deadline) throw new Error('Add the employer deadline or select Unverified');
   if (!isPublishableAudienceStage(draft.audienceBucket, draft.graduateStage)) {
     throw new Error('Choose the student audience and stage supported by the posting');
   }
@@ -78,6 +81,7 @@ export function buildPublishedCorrection(
     eligibility: boundedText(draft.eligibility, 'Eligibility', 2_000),
     focus_area: boundedText(draft.focusArea, 'Focus area', 500),
     deadline: deadline || null,
+    ...(draft.dateBasis ? { date_basis: draft.dateBasis } : {}),
     deadline_text: boundedText(draft.deadlineText, 'Deadline note', 500),
     start_date_text: boundedText(draft.startDateText, 'Start date or duration', 500),
     paid_status: draft.paidStatus,
@@ -87,6 +91,7 @@ export function buildPublishedCorrection(
     audience_bucket: draft.audienceBucket,
     audience_reason: audienceReason,
     graduate_stage: draft.graduateStage,
+    ...(draft.eligibilityStatus ? { eligibility_status: draft.eligibilityStatus } : {}),
     eligibility_evidence: boundedText(draft.eligibilityEvidence, 'Eligibility evidence', 2_000),
     work_authorization: boundedText(draft.workAuthorization, 'Work authorization', 1_000),
     dedupe_key: makeStrictKey(companyName, title, postingUrl),

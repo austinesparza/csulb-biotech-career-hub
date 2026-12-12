@@ -1,24 +1,30 @@
-// Legacy display adapter. Classification keeps scientific subject, job function,
-// and method separate. Older records still have one `focus_area` string, so the
-// public filter uses scientific lane labels as its controlled suggestions while
-// preserving any labels already stored in the database.
+// Keep in sync with pipeline/taxonomy/lanes.yaml and the public view.
+export const LANE_LABELS: Record<string, string> = {
+  cancer: 'Cancer and oncology',
+  genomics: 'Genomics and genetics',
+  single_cell: 'Single-cell and spatial',
+  bioinformatics: 'Bioinformatics and computational biology',
+  data_science: 'Biological data science and ML',
+  lab_automation: 'Laboratory automation and scientific software',
+  diagnostics: 'Diagnostics and clinical data',
+  bioprocess: 'Bioprocess and manufacturing science',
+  protein_drug: 'Protein science and drug discovery',
+  neuro: 'Neuroscience and neurodegeneration',
+  immunology: 'Immunology and infectious disease',
+};
+export const FOCUS_AREAS = Object.values(LANE_LABELS);
 
-export const FOCUS_AREAS = [
-  'Cancer and oncology',
-  'Genomics and genetics',
-  'Single-cell and spatial',
-  'Bioinformatics and computational biology',
-  'Biological data science and ML',
-  'Diagnostics and clinical data',
-  'Bioprocess and manufacturing science',
-  'Protein science and drug discovery',
-  'Neuroscience and neurodegeneration',
-  'Immunology and infectious disease',
-] as const;
+export function canonicalFocus(value: string): string | undefined {
+  const key = value.trim().toLowerCase();
+  return Object.hasOwn(LANE_LABELS, key) ? LANE_LABELS[key]
+    : FOCUS_AREAS.find((label) => label.toLowerCase() === key);
+}
 
-/** Canonical list merged with whatever labels exist in current data. */
 export function allFocusAreas(fromData: Array<string | null>): string[] {
-  const set = new Set<string>(FOCUS_AREAS);
-  for (const f of fromData) if (f) set.add(f);
-  return [...set].sort();
+  const labels = new Set(FOCUS_AREAS);
+  for (const value of fromData) {
+    const label = canonicalFocus(value ?? '');
+    if (label) labels.add(label);
+  }
+  return [...labels].sort();
 }

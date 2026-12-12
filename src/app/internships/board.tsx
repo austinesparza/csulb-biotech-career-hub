@@ -3,7 +3,8 @@
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { companyLogoAsset } from '@/lib/companyLogos';
-import { allFocusAreas } from '@/lib/focusAreas';
+import { campusDate, deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
+import { allFocusAreas, canonicalFocus } from '@/lib/focusAreas';
 import {
   companyContextLine,
   formatOpportunityDate,
@@ -28,7 +29,7 @@ const TERMS = ['spring', 'summer', 'fall', 'winter'] as const;
 const LOCAL_HINTS = /long beach|los angeles|orange|irvine|carson|torrance|carlsbad/i;
 
 function daysUntil(iso: string, referenceTime: number): number {
-  const referenceDate = new Date(referenceTime).toISOString().slice(0, 10);
+  const referenceDate = campusDate(referenceTime);
   return Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${referenceDate}T00:00:00Z`)) / 86_400_000);
 }
 function isFresh(o: PublicOpportunity, referenceTime: number): boolean {
@@ -88,7 +89,13 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
     const hydrate = () => {
       try {
         const raw = localStorage.getItem(PREFS_KEY);
-        if (raw) setPrefs({ ...EMPTY_PREFS, ...JSON.parse(raw) });
+        if (raw) {
+          const saved = JSON.parse(raw);
+          const focus = Array.isArray(saved.focus)
+            ? saved.focus.filter((v: unknown) => typeof v === 'string').map(canonicalFocus).filter(Boolean)
+            : [];
+          setPrefs({ ...EMPTY_PREFS, ...saved, focus });
+        }
       } catch { /* Keep defaults when local storage is unavailable. */ }
       setLoaded(true);
     };
@@ -227,6 +234,7 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
   const timing = o.deadline
     ? `${deadlinePassed ? 'Deadline passed' : 'Apply by'} ${formatOpportunityDate(o.deadline + 'T00:00:00Z')}`
     : timingFallbackLabel(o.deadline_text);
+  const cutoff = deadlineNote(o.deadline, o.deadline_text);
   const eligibility = o.eligibility ?? 'Confirm the degree and enrollment requirements in the live posting.';
   const tags = opportunityTags(o).slice(0, 2);
   const companyContext = companyContextLine(o);
@@ -257,6 +265,9 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
           {o.location && <span>{o.location}</span>}
           {o.start_date_text && <span>{o.start_date_text}</span>}
         </div>
+        {needsConfirmation(o, referenceTime) && (
+          <p className="record-variant-note">Check availability with the employer.{checked && <> Last check {checked}.</>}</p>
+        )}
         <div className="record-actions">
           {o.posting_url
             ? <a className="primary-button" href={o.posting_url} target="_blank" rel="noopener noreferrer nofollow">{postingLinkLabel(o)}</a>
@@ -271,7 +282,7 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
         </div>
         <div>
           <dt>Deadline</dt>
-          <dd className={deadlinePassed ? 'deadline-passed' : undefined}>{timing}</dd>
+          <dd className={deadlinePassed ? 'deadline-passed' : undefined}>{timing}{cutoff && <small> · {cutoff}</small>}</dd>
         </div>
         <div>
           <dt>Pay</dt>

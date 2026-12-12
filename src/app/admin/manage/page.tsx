@@ -1,3 +1,4 @@
+import { checkDue, duplicateCandidates } from '@/lib/opportunityLifecycle';
 import { createServiceClient, requireOfficer } from '@/lib/supabase/server';
 import type { OpportunityCorrectionDraft } from '@/lib/opportunity-corrections';
 import type { AudienceBucket, GraduateStage, PaidStatus } from '@/lib/types';
@@ -7,9 +8,9 @@ export const dynamic = 'force-dynamic';
 
 const SUMMARY_FIELDS = [
   'title', 'posting_url', 'location', 'eligibility', 'focus_area', 'deadline',
-  'deadline_text', 'start_date_text', 'paid_status', 'application_type', 'status',
+  'deadline_text', 'date_basis', 'start_date_text', 'paid_status', 'application_type', 'status',
   'public_notes', 'audience_bucket', 'audience_reason', 'graduate_stage',
-  'eligibility_evidence', 'work_authorization', 'public_safe',
+  'eligibility_status', 'scientific_lanes', 'source_check_result', 'eligibility_evidence', 'work_authorization', 'public_safe',
 ];
 
 interface OpportunityQueryRow {
@@ -23,6 +24,7 @@ interface OpportunityQueryRow {
   focus_area: string | null;
   deadline: string | null;
   deadline_text: string | null;
+  date_basis: 'stated' | 'historical_pattern' | 'unknown';
   start_date_text: string | null;
   paid_status: string;
   application_type: string | null;
@@ -35,6 +37,8 @@ interface OpportunityQueryRow {
   work_authorization: string | null;
   public_safe: boolean;
   companies: unknown;
+  source_check_result: string;
+  eligibility_status: string;
 }
 
 function relationName(value: unknown): string {
@@ -50,17 +54,23 @@ export default async function ManageOpportunitiesPage() {
   await requireOfficer();
   const db = createServiceClient();
   const { data, error } = await db.from('opportunities').select(
-    'id, updated_at, last_checked_at, title, posting_url, location, eligibility, focus_area, deadline, deadline_text, ' +
+    'id, updated_at, last_checked_at, title, posting_url, location, eligibility, focus_area, deadline, deadline_text, date_basis, ' +
     'start_date_text, paid_status, application_type, status, public_notes, audience_bucket, audience_reason, ' +
-    'graduate_stage, eligibility_evidence, work_authorization, public_safe, companies(name)',
+    'graduate_stage, eligibility_evidence, work_authorization, public_safe, source_check_result, eligibility_status, companies(name)',
   ).eq('review_status', 'approved')
     .in('status', ['open_verified', 'open_unverified', 'hidden'])
+    .order('public_safe', { ascending: false })
     .order('updated_at', { ascending: false })
     .limit(200);
 
   if (error) return <p role="alert">Could not load approved opportunities: {error.message}</p>;
   const opportunityRows = (data ?? []) as unknown as OpportunityQueryRow[];
   const opportunityIds = opportunityRows.map((row) => row.id);
+  const { data: publicRows, error: publicError } = await db.from('public_opportunities').select('id, scientific_lanes');
+  if (publicError) return <p role="alert">Could not check website visibility. Reload before editing.</p>;
+  const visible = new Map((publicRows ?? []).map(r => [r.id, r.scientific_lanes]));
+  const duplicates = duplicateCandidates(opportunityRows.filter(r => r.public_safe));
+  const now = new Date().getTime();
   const revisionsByOpportunity = new Map<string, RevisionSummary[]>();
 
   if (opportunityIds.length > 0) {
@@ -97,7 +107,18 @@ export default async function ManageOpportunitiesPage() {
     companyName: relationName(row.companies),
     updatedAt: row.updated_at,
     lastCheckedAt: row.last_checked_at,
-    live: row.public_safe && ['open_verified', 'open_unverified'].includes(row.status),
+    live: visible.has(row.id),
+    editable: row.public_safe && row.status !== 'hidden',
+    review: row.public_safe && row.status !== 'hidden' ? [
+      !visible.has(row.id) && 'Off board. Check deadline and publication criteria',
+      !!row.deadline && row.date_basis !== 'stated' && 'Confirm deadline with employer',
+      duplicates.has(row.id) && 'Possible duplicate URL',
+      row.status === 'open_unverified' && 'Application unverified',
+      row.source_check_result !== 'open' && 'Check source evidence',
+      checkDue(row.last_checked_at, now) && 'Source check due',
+      row.eligibility_status !== 'confirmed' && 'Degree eligibility uncertain',
+      visible.has(row.id) && !visible.get(row.id)?.length && 'Assign a discipline',
+    ].filter((item): item is string => !!item) : [],
     draft: {
       title: row.title,
       postingUrl: row.posting_url ?? '',
@@ -105,6 +126,7 @@ export default async function ManageOpportunitiesPage() {
       eligibility: row.eligibility ?? '',
       focusArea: row.focus_area ?? '',
       deadline: row.deadline ?? '',
+      dateBasis: row.date_basis,
       deadlineText: row.deadline_text ?? '',
       startDateText: row.start_date_text ?? '',
       paidStatus: row.paid_status as PaidStatus,
@@ -114,6 +136,7 @@ export default async function ManageOpportunitiesPage() {
       audienceBucket: row.audience_bucket as AudienceBucket,
       audienceReason: row.audience_reason ?? '',
       graduateStage: row.graduate_stage as GraduateStage,
+      eligibilityStatus: row.eligibility_status === 'possible' ? 'possible' : 'confirmed',
       eligibilityEvidence: row.eligibility_evidence ?? '',
       workAuthorization: row.work_authorization ?? '',
     } satisfies OpportunityCorrectionDraft,
@@ -133,6 +156,7 @@ export default async function ManageOpportunitiesPage() {
       </div>
       <span className="admin-status-badge admin-status-good">{liveCount} live records</span>
     </header>
+    {rows.length === 200 && <p role="status">Showing the first 200 records, public records first. Check the full review queue for older records.</p>}
     <OpportunityManager rows={rows} />
   </div>;
 }

@@ -1,3 +1,4 @@
+import { deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import type { PublicOpportunity } from '@/lib/types';
@@ -22,6 +23,7 @@ export default async function CalendarPage() {
     .order('deadline', { ascending: true, nullsFirst: false })
     .limit(200);
   const opportunities = (data ?? []) as PublicOpportunity[];
+  const now = new Date().getTime();
   const dated = opportunities.filter((o) => o.deadline);
   const undated = opportunities.filter((o) => !o.deadline);
   const activity = RECRUITING_MONTHS.map((month, monthIndex) => ({
@@ -57,6 +59,8 @@ export default async function CalendarPage() {
             title: o.title,
             company: o.company_name,
             deadline: o.deadline!,
+            note: deadlineNote(o.deadline, o.deadline_text),
+            checkAvailability: needsConfirmation(o, now),
             location: o.location,
             url: o.posting_url,
           }))} />}
@@ -73,6 +77,7 @@ export default async function CalendarPage() {
                   <h3>{o.title}</h3>
                   <p><strong>{o.company_name}</strong>{o.location ? ` · ${o.location}` : ''}</p>
                   <p>{timingFallbackLabel(o.deadline_text)}</p>
+                  {needsConfirmation(o, now) && <p>Check availability with the employer.</p>}
                   {o.posting_url && <p><a href={o.posting_url} target="_blank" rel="noopener noreferrer nofollow">Official posting ↗</a></p>}
                 </div>
               </li>
