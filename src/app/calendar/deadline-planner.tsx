@@ -176,6 +176,8 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
                       <span>{item.company}</span>
                     </label>
                     <strong>{item.title}</strong>
+                    {item.note && <p>{item.note}</p>}
+                    {item.checkAvailability && <p>Check availability with the employer.</p>}
                     {item.location && <p>{item.location}</p>}
                     <div className="deadline-agenda-actions">
                       <button type="button" onClick={() => download([item])}>Download .ics</button>

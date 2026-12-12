@@ -3,6 +3,8 @@ export interface CalendarDeadline {
   title: string;
   company: string;
   deadline: string;
+  note?: string | null;
+  checkAvailability?: boolean;
   location?: string | null;
   url?: string | null;
 }
@@ -40,6 +42,8 @@ export function buildDeadlineCalendar(
   const events = deadlines.map((item) => {
     const description = [
       `Application deadline for ${item.title} at ${item.company}.`,
+      item.note,
+      item.checkAvailability ? 'Check availability with the employer.' : null,
       item.location ? `Location: ${item.location}.` : null,
       'Confirm the deadline and requirements on the current employer posting before applying.',
     ].filter(Boolean).join(' ');
@@ -81,6 +85,8 @@ export function buildDeadlineCalendar(
 export function buildGoogleCalendarUrl(item: CalendarDeadline): string {
   const description = [
     `Application deadline for ${item.title} at ${item.company}.`,
+    item.note,
+    item.checkAvailability ? 'Check availability with the employer.' : null,
     item.location ? `Location: ${item.location}.` : null,
     item.url ? `Official posting: ${item.url}` : null,
     'Confirm the deadline on the employer posting before applying.',

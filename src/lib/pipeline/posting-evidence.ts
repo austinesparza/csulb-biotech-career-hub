@@ -16,6 +16,7 @@
  *   - "not_stated" means the readable page did not mention it. It is not a
  *     claim that the restriction does not exist.
  */
+import { campusDate } from "../opportunityLifecycle";
 import { htmlToText } from "./connectors/types";
 import { looksUnusable } from "./fetch-chain";
 import { extractDeadlineEvidence, normalizeJobTitle } from "../ingestion/normalize";
@@ -86,6 +87,7 @@ const CLOSED_PATTERNS: [RegExp, string][] = [
   [/no longer (?:available|open|active)/i, "role no longer available"],
   [/(?:job|posting|requisition) is (?:inactive|closed)/i, "role inactive"],
   [/applications? (?:for this (?:job|role|position) )?(?:are|is) (?:now )?closed/i, "applications closed"],
+  [/(?:this|the) (?:position|job|role) is (?:currently )?not open for new applications/i, "applications closed"],
   [/this job has expired/i, "job expired"],
 ];
 
@@ -300,7 +302,7 @@ export function extractGates(text: string, state: PageState, retrievedAt: string
       : independent ? stateEvidence("independent_authorization", independent.quote)
         : stateEvidence("not_stated");
 
-  if (gates.deadline.date && gates.deadline.date < retrievedAt.slice(0, 10) && gates.applyState.value === "apply_visible") {
+  if (gates.deadline.date && gates.deadline.date < campusDate(Date.parse(retrievedAt)) && gates.applyState.value === "apply_visible") {
     // A past explicit deadline beats an Apply button left on a stale page.
     gates.applyState = stateEvidence("unknown");
   }
@@ -367,7 +369,7 @@ export function assessFetchedPage(input: { page: FetchedPage; expected: PostingI
       reason: `URL names ${expected.requisitionId}; page states ${requisitionIdsOnPage.join(", ")}` };
   }
   const deadline = extractDeadlineEvidence(text);
-  if (deadline.date && deadline.date < page.retrievedAt.slice(0, 10)) {
+  if (deadline.date && deadline.date < campusDate(Date.parse(page.retrievedAt))) {
     return { ...withText, gates: extractGates(text, "expired", page.retrievedAt), state: "expired",
       reason: `Employer-stated deadline ${deadline.date} is before the retrieval date` };
   }

@@ -43,6 +43,9 @@ export async function verifyPublishedOpportunity(input: Omit<SaveCorrectionInput
   if (!validateEmployerControlledSourceUrl(current.posting_url).valid) {
     throw new Error('Find an individual employer or ATS posting before confirming this record is still open');
   }
+  const { data: listed, error: viewError } = await db.from('public_opportunities')
+    .select('id').eq('id', input.id).maybeSingle();
+  if (viewError || !listed) throw new Error('Check the deadline and publication criteria before rechecking this role');
   const { error } = await db.rpc('revise_published_opportunity', {
     p_opportunity_id: input.id,
     p_changed_by: user.id,
@@ -76,6 +79,7 @@ interface CurrentPublishedOpportunity {
   focus_area: string | null;
   deadline: string | null;
   deadline_text: string | null;
+  date_basis: string;
   start_date_text: string | null;
   paid_status: string;
   application_type: string | null;
@@ -83,6 +87,7 @@ interface CurrentPublishedOpportunity {
   audience_bucket: string;
   audience_reason: string | null;
   graduate_stage: string;
+  eligibility_status: string;
   eligibility_evidence: string | null;
   work_authorization: string | null;
   dedupe_key: string | null;
@@ -111,8 +116,8 @@ export async function saveOpportunityCorrection(input: SaveCorrectionInput): Pro
     .from('opportunities')
     .select(
       'id, updated_at, review_status, public_safe, status, title, posting_url, location, eligibility, ' +
-      'focus_area, deadline, deadline_text, start_date_text, paid_status, application_type, public_notes, ' +
-      'audience_bucket, audience_reason, graduate_stage, eligibility_evidence, work_authorization, ' +
+      'focus_area, deadline, date_basis, deadline_text, start_date_text, paid_status, application_type, public_notes, ' +
+      'audience_bucket, audience_reason, graduate_stage, eligibility_status, eligibility_evidence, work_authorization, ' +
       'dedupe_key, family_key, companies(name)',
     )
     .eq('id', input.id)
@@ -128,6 +133,9 @@ export async function saveOpportunityCorrection(input: SaveCorrectionInput): Pro
   const companyName = Array.isArray(companyRelation) ? companyRelation[0]?.name : companyRelation?.name;
   if (!companyName) throw new Error('Opportunity company is missing');
   const changes = buildPublishedCorrection(input.draft, companyName);
+  if (changes.status === 'open_verified' && !validateEmployerControlledSourceUrl(input.draft.postingUrl).valid) {
+    throw new Error('Use a direct employer posting for verified status or mark the application unverified');
+  }
   const comparableCurrent = {
     title: current.title,
     posting_url: current.posting_url,
@@ -135,6 +143,7 @@ export async function saveOpportunityCorrection(input: SaveCorrectionInput): Pro
     eligibility: current.eligibility,
     focus_area: current.focus_area,
     deadline: current.deadline,
+    date_basis: current.date_basis,
     deadline_text: current.deadline_text,
     start_date_text: current.start_date_text,
     paid_status: current.paid_status,
@@ -144,6 +153,7 @@ export async function saveOpportunityCorrection(input: SaveCorrectionInput): Pro
     audience_bucket: current.audience_bucket,
     audience_reason: current.audience_reason,
     graduate_stage: current.graduate_stage,
+    eligibility_status: current.eligibility_status,
     eligibility_evidence: current.eligibility_evidence,
     work_authorization: current.work_authorization,
     dedupe_key: current.dedupe_key,
@@ -166,8 +176,9 @@ export async function saveOpportunityCorrection(input: SaveCorrectionInput): Pro
   });
   if (error) throw new Error(error.message);
   revalidateCorrectionViews();
+  if (changes.status === 'open_unverified') return { message: 'Saved for further verification. Review remains open.' };
   const tasksClosed = await closeStaleTasks(db, input.id, user.id);
-  return { message: tasksClosed ? 'Correction saved and published' : 'Correction saved, but its stale review task could not be closed.' };
+  return { message: tasksClosed ? 'Correction saved. Check website visibility and any review flags.' : 'Correction saved, but its stale review task could not be closed.' };
 }
 
 export async function unpublishOpportunity(input: {

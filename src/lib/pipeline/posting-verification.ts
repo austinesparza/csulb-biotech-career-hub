@@ -206,7 +206,7 @@ export function decideVerification(input: {
     return decision("unresolved_governance");
   }
   reasons.push(assessment.reason);
-  if (assessment.state === "closed" || assessment.state === "removed" || assessment.state === "expired") return decision("closed");
+  if (assessment.state === "closed" || assessment.state === "expired") return decision("closed");
   if (assessment.state === "requisition_conflict") return decision("unresolved_conflict");
   if (assessment.state !== "apply_visible") return decision("unresolved_page");
   if (title === "different") {

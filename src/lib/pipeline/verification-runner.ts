@@ -305,8 +305,8 @@ function redactGates(gates: VerificationDecision["gates"]): VerificationDecision
   }])) as VerificationDecision["gates"];
 }
 
-async function fetchPage(url: string, fetcher: PageFetcher, scrapling: ((url: string) => Promise<string | RenderedRequisition>) | null): Promise<FetchedPage & { tier: 0 | 1; tierNote: string | null; attested: boolean }> {
-  const retrievedAt = new Date().toISOString();
+async function fetchPage(url: string, fetcher: PageFetcher, scrapling: ((url: string) => Promise<string | RenderedRequisition>) | null, at?: Date): Promise<FetchedPage & { tier: 0 | 1; tierNote: string | null; attested: boolean }> {
+  const retrievedAt = (at ?? new Date()).toISOString();
   try {
     const response = await fetcher(url);
     if (!("body" in response)) {
@@ -437,7 +437,7 @@ export async function runPostingVerificationBatch(params: {
         governanceStatus = "fetched";
         const wait = (hostLastFetch.get(host) ?? 0) + spacing - Date.now();
         if (wait > 0) await sleep(wait);
-        fetched = await fetchPage(identity.url as string, fetcher, params.scrapling ?? null);
+        fetched = await fetchPage(identity.url as string, fetcher, params.scrapling ?? null, params.now);
         hostLastFetch.set(host, Date.now());
         hostCount.set(host, (hostCount.get(host) ?? 0) + 1);
         report.fetched++;

@@ -1,3 +1,4 @@
+import { deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
 import Image from 'next/image';
 import Link from 'next/link';
 import { companyLogoAsset } from '@/lib/companyLogos';
@@ -19,7 +20,7 @@ function formatDate(value: string | null, fallback = 'Awaiting first review') {
   if (!value) return fallback;
   const parsed = new Date(value);
   if (Number.isNaN(parsed.valueOf())) return fallback;
-  return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
 function opportunityDetails(opportunity: PublicOpportunity) {
@@ -62,6 +63,7 @@ export default async function HomePage() {
   ));
   const companies = new Set(studentRoles.map((opportunity) => opportunity.company_name)).size;
   const focusAreas = new Set(studentRoles.flatMap((opportunity) => opportunity.scientific_lanes ?? [])).size;
+  const now = new Date().getTime();
   const featured = studentRoles.slice(0, 4);
 
   return (
@@ -98,7 +100,7 @@ export default async function HomePage() {
       <section className="trust-ledger" aria-label="Current opportunity board counts">
         <div className="site-wrap trust-ledger-inner">
           <div className="trust-metrics" aria-label="Current board counts">
-            <div><strong>{studentRoles.length}</strong><span>open roles</span></div>
+            <div><strong>{studentRoles.length}</strong><span>listed roles</span></div>
             <div><strong>{companies}</strong><span>employers</span></div>
             <div><strong>{focusAreas}</strong><span>focus areas</span></div>
           </div>
@@ -123,9 +125,9 @@ export default async function HomePage() {
                   <FeaturedCompany name={opportunity.company_name} />
                   <span className="featured-role">
                     <strong>{opportunity.title}</strong>
-                    <small>{opportunityDetails(opportunity)}</small>
+                    <small>{opportunityDetails(opportunity)}{needsConfirmation(opportunity, now) && ' · Check availability'}</small>
                   </span>
-                  <time>{opportunity.deadline ? `Apply by ${formatDate(opportunity.deadline)}` : 'Deadline not verified'}</time>
+                  <time>{opportunity.deadline ? `Apply by ${formatDate(opportunity.deadline)}` : 'Deadline not verified'} {deadlineNote(opportunity.deadline, opportunity.deadline_text)}</time>
                   <span className="featured-arrow" aria-hidden="true">→</span>
                 </a>
               </li>

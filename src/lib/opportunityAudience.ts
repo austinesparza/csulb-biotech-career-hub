@@ -8,10 +8,12 @@ const MASTER_SIGNAL = /\bmaster(?:'s|s)?\b|\bm\.?s\.?\b|\bmsc\b/i;
 const DOCTORAL_SIGNAL = /\bph\.?d\.?\b|\bdoctoral\b/i;
 
 export function opportunityAudienceLabel(opportunity: PublicOpportunity): string {
-  const evidence = `${opportunity.eligibility ?? ''} ${opportunity.audience_reason ?? ''}`;
+  if (opportunity.eligibility_status === 'possible') return 'Check degree requirements';
+  // Explanatory notes can mention a degree only to exclude it.
+  const evidence = opportunity.eligibility ?? '';
   const mixedEvidence = UNDERGRAD_SIGNAL.test(evidence) && GRADUATE_SIGNAL.test(evidence);
 
-  if (opportunity.audience_bucket === 'mixed' || mixedEvidence) {
+  if (opportunity.audience_bucket === 'mixed' || (mixedEvidence && !opportunity.eligibility_status)) {
     if (/post[ -]?baccalaureate|postbac/i.test(evidence)) {
       return 'Undergraduate, post-baccalaureate, and graduate students';
     }
@@ -47,10 +49,11 @@ export function normalizeOpportunityAudienceFilter(
 }
 
 export function opportunityMatchesAudience(
-  opportunity: Pick<PublicOpportunity, 'audience_bucket'>,
+  opportunity: Pick<PublicOpportunity, 'audience_bucket' | 'eligibility_status'>,
   audience: OpportunityAudienceFilter | undefined,
 ): boolean {
   if (!audience) return true;
+  if (opportunity.eligibility_status === 'possible') return false;
   return opportunity.audience_bucket === audience || opportunity.audience_bucket === 'mixed';
 }
 

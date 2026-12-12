@@ -23,15 +23,19 @@ export interface ManagedOpportunity {
   updatedAt: string;
   lastCheckedAt: string | null;
   live: boolean;
+  editable: boolean;
+  review: string[];
   draft: OpportunityCorrectionDraft;
   revisions: RevisionSummary[];
 }
 
 const AUDIENCES: Array<[AudienceBucket, string]> = [
+  ['undergraduate', 'Undergraduate only'],
   ['graduate', "Master's accessible"],
   ['mixed', "Master's and undergraduate"],
 ];
 const STAGES: Array<[GraduateStage, string]> = [
+  ['not_msc', 'Undergraduate only'],
   ['msc_year_1', "First-year master's"],
   ['msc_year_2', "Second-year master's"],
   ['msc_any', "Any master's year"],
@@ -92,8 +96,9 @@ function ManagedCard({ row }: { row: ManagedOpportunity }) {
         Last employer check {row.lastCheckedAt ? new Date(row.lastCheckedAt).toLocaleDateString() : 'unknown'} · {row.revisions.length} recorded change{row.revisions.length === 1 ? '' : 's'}
       </p>
 
-      <details className="manage-editor" open={!row.live}>
-        <summary>{row.live ? 'Edit this public record' : 'View record and restore history'}</summary>
+      {row.review.length > 0 && <p className="review-muted"><strong>Review</strong> · {row.review.join(' · ')}</p>}
+      <details className="manage-editor">
+        <summary>{row.editable ? 'Edit approved record' : 'View record and restore history'}</summary>
         <div className="review-grid">
           <label className="review-field">Title
             <input value={draft.title} maxLength={300} onChange={(event) => update('title', event.target.value)} />
@@ -104,14 +109,24 @@ function ManagedCard({ row }: { row: ManagedOpportunity }) {
           <label className="review-field">Location
             <input value={draft.location} onChange={(event) => update('location', event.target.value)} />
           </label>
-          <label className="review-field">Focus area
+          <label className="review-field">Focus area (separate discipline labels with a semicolon)
             <input value={draft.focusArea} onChange={(event) => update('focusArea', event.target.value)} />
           </label>
           <label className="review-field">Deadline date
-            <input type="date" value={draft.deadline} onChange={(event) => update('deadline', event.target.value)} />
+            <input type="date" value={draft.deadline} onChange={(event) => {
+              setDraft({ ...draft, deadline: event.target.value, dateBasis: 'unknown' });
+              setSourceConfirmed(false);
+            }} />
+          </label>
+          <label className="review-field">Deadline evidence
+            <select value={draft.dateBasis} onChange={event => update('dateBasis', event.target.value as OpportunityCorrectionDraft['dateBasis'])}>
+              <option value="stated">Employer stated</option>
+              <option value="unknown">Unverified, omit from calendar</option>
+              <option value="historical_pattern">Historical only</option>
+            </select>
           </label>
           <label className="review-field">Deadline note
-            <input value={draft.deadlineText} placeholder="Rolling, ASAP, or other source wording" onChange={(event) => update('deadlineText', event.target.value)} />
+            <input value={draft.deadlineText} placeholder="YYYY-MM-DD HH:MM ET or PT (24-hour), or employer wording" onChange={(event) => update('deadlineText', event.target.value)} />
           </label>
           <label className="review-field">Start date or duration
             <input value={draft.startDateText} onChange={(event) => update('startDateText', event.target.value)} />
@@ -128,6 +143,12 @@ function ManagedCard({ row }: { row: ManagedOpportunity }) {
             <select value={draft.status} onChange={(event) => update('status', event.target.value as OpportunityCorrectionDraft['status'])}>
               <option value="open_verified">Open and verified</option>
               <option value="open_unverified">Open, needs re-verification</option>
+            </select>
+          </label>
+          <label className="review-field">Degree eligibility
+            <select value={draft.eligibilityStatus} onChange={event => update('eligibilityStatus', event.target.value as OpportunityCorrectionDraft['eligibilityStatus'])}>
+              <option value="confirmed">Confirmed for selected audience</option>
+              <option value="possible">Uncertain, list under All students only</option>
             </select>
           </label>
           <label className="review-field">Audience
@@ -168,14 +189,14 @@ function ManagedCard({ row }: { row: ManagedOpportunity }) {
           </label>
         </div>
         <div className="manage-actions">
-          {row.live && <button className="primary-button" disabled={!ready} onClick={() => run(() => saveOpportunityCorrection({
+          {row.editable && <button className="primary-button" disabled={!ready} onClick={() => run(() => saveOpportunityCorrection({
             id: row.id, expectedUpdatedAt: row.updatedAt, reason, sourceConfirmed, publicSafeConfirmed, draft,
           }))}>{pending ? 'Saving…' : 'Save correction'}</button>}
-          {row.live && <button className="secondary-button" disabled={!ready || !employerUrl.valid} onClick={() => run(() => verifyPublishedOpportunity({
+          {row.live && row.draft.status === 'open_verified' && <button className="secondary-button" disabled={!ready || !employerUrl.valid || JSON.stringify(draft) !== JSON.stringify(row.draft)} onClick={() => run(() => verifyPublishedOpportunity({
             id: row.id, expectedUpdatedAt: row.updatedAt, reason, sourceConfirmed, publicSafeConfirmed,
           }))}>Confirm source still open</button>}
           {row.live && !employerUrl.valid && <span className="review-muted">Find the individual employer posting and save the corrected URL, or remove the record.</span>}
-          {row.live && <button className="danger-button" disabled={reason.trim().length < 8 || pending} onClick={() => {
+          {row.editable && <button className="danger-button" disabled={reason.trim().length < 8 || pending} onClick={() => {
             if (window.confirm('Remove this opportunity from the public website now? You can restore it from history.')) {
               run(() => unpublishOpportunity({ id: row.id, expectedUpdatedAt: row.updatedAt, reason }));
             }
@@ -207,13 +228,17 @@ function ManagedCard({ row }: { row: ManagedOpportunity }) {
 
 export function OpportunityManager({ rows }: { rows: ManagedOpportunity[] }) {
   const [query, setQuery] = useState('');
+  const [reviewOnly, setReviewOnly] = useState(false);
+  const queue = useMemo(() => rows.filter(row => row.review.length > 0), [rows]);
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
-    if (!search) return rows;
-    return rows.filter((row) => `${row.companyName} ${row.draft.title} ${row.draft.location}`.toLowerCase().includes(search));
-  }, [query, rows]);
+    const list = reviewOnly ? queue : rows;
+    if (!search) return list;
+    return list.filter((row) => `${row.companyName} ${row.draft.title} ${row.draft.location}`.toLowerCase().includes(search));
+  }, [query, rows, queue, reviewOnly]);
 
   return <>
+    <label><input type="checkbox" checked={reviewOnly} onChange={e => setReviewOnly(e.target.checked)} /> Needs review ({queue.length})</label>
     <label className="filter-field manage-search">Find a published record
       <input type="search" value={query} placeholder="Company, title, or location" onChange={(event) => setQuery(event.target.value)} />
     </label>

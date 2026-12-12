@@ -129,9 +129,12 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
           </label>
         </form>
 
+        {audience && opportunities.length === 0 && (
+          <input type="hidden" form="opportunity-filters" name="audience" value={audience} />
+        )}
         {error && <div className="notice"><span>!</span><span>Could not load opportunities. Please try again later.</span></div>}
         {!error && opportunities.length === 0 && (
-          <div className="notice"><span>◇</span><span>No matching opportunities right now. Try another filter or <a href="/submit">submit a role</a>.</span></div>
+          <div className="notice"><span>◇</span><span>No matching opportunities right now. Try another filter, <a href="/internships">clear filters</a> or <a href="/submit">submit a role</a>.</span></div>
         )}
         {opportunities.length > 0 && (
           <Board

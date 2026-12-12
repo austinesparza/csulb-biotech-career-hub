@@ -194,6 +194,11 @@ console.log('=== Outcomes ===');
 {
   const lead = { employer: 'Johnson & Johnson', title: 'Oncology Discovery Scientist Intern', url: JNJ, location: 'Spring House, PA', cycle: 'Summer 2027' };
   const assessment = assessFetchedPage({ page: page(JNJ, jnjBody), expected: resolvePostingIdentity(JNJ) });
+  const missing = assessFetchedPage({ page: page(JNJ, 'Not Found', 404), expected: resolvePostingIdentity(JNJ) });
+  ok('a missing URL does not establish employer closure',
+    decideVerification({lead, assessment:missing, existing:[], retrievedAt:AT}).outcome === 'unresolved_page');
+  const stopped = assessFetchedPage({page:page(JNJ, 'This position is currently not open for new applications.'), expected:resolvePostingIdentity(JNJ)});
+  ok('an explicit employer intake stop is closed', stopped.state === 'closed');
   const candidate = decideVerification({ lead, assessment, existing: [], retrievedAt: AT });
   ok('a distinct, attributed, apply-visible requisition is a review candidate', candidate.outcome === 'review_candidate', candidate.reasons);
   ok('identity comparison records requisition, location and cycle agreement',
@@ -325,7 +330,7 @@ console.log('=== Runner boundary ===');
   const recorded = calls.rpc.find((row) => row.outcome === 'review_candidate') as Record<string, unknown> | undefined;
   ok('the recorded candidate carries hash, snapshot path, HTTP state, retrieval time and requisition',
     !!recorded && /^[0-9a-f]{64}$/.test(String(recorded.content_sha256)) && String(recorded.snapshot_storage_path).startsWith('verification/src-jnj/')
-    && recorded.http_status === 200 && recorded.retrieved_at === calls.rpc[0].retrieved_at && recorded.requisition_id === 'R-099898', recorded);
+    && recorded.http_status === 200 && recorded.retrieved_at === AT && recorded.requisition_id === 'R-099898', recorded);
   ok('the raw snapshot is stored in the private payload bucket', calls.uploads.length === 1 && calls.uploads[0] === recorded?.snapshot_storage_path);
   ok('task notes carry evidence and no private contact data', typeof recorded?.task_notes === 'string'
     && /Deadline: 2026-11-03/.test(String(recorded.task_notes)) && !/talent\.person|555-123-4567/.test(String(recorded.task_notes)), recorded?.task_notes);
