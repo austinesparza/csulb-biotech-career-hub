@@ -81,10 +81,10 @@ console.log("\n=== Tier 0 returns a JS shell: escalates and STAYS escalated ===\
 console.log("\n=== Full chain: both lower tiers fail ===\n");
 {
   const { store } = makeStore();
-  const t0: Fetcher = async () => { throw new Error("HTTP 403"); };
+  const t0: Fetcher = async () => { throw new Error("HTTP 502"); };
   const chain = createFetchChain(
     [conditionalGetTier(t0),
-     scraplingTier(async () => { throw new Error("cloudflare challenge"); }),
+     scraplingTier(async () => { throw new Error("render timeout"); }),
      scrapeGraphTier(async () => GOOD_PAGE)],
     store,
   );
@@ -92,7 +92,7 @@ console.log("\n=== Full chain: both lower tiers fail ===\n");
   const r = await f("https://x", { etag: null, lastModified: null });
   ok("reaches tier 2 and succeeds", "body" in r && r.body === GOOD_PAGE);
   const o = f.lastOutcome()!;
-  ok("both failures recorded with reasons", o.attempts.length === 2 && /403/.test(o.attempts[0].error) && /cloudflare/.test(o.attempts[1].error), JSON.stringify(o.attempts));
+  ok("both failures recorded with reasons", o.attempts.length === 2 && /502/.test(o.attempts[0].error) && /timeout/.test(o.attempts[1].error), JSON.stringify(o.attempts));
   ok("provenance says which tier answered", o.tierName === "scrapegraph");
 }
 
@@ -162,6 +162,19 @@ console.log("\n=== The constraint: fetch is delegated, extraction is not ===\n")
   const quote = "A minimum GPA of 3.0 is required";
   ok("a quote from tier output binds literally", body.includes(quote), body.slice(-80));
   ok("free tier preferred when it works", f.lastOutcome()!.tier === 0);
+}
+
+for (const status of [401,403,429,451]) {
+  const {store} = makeStore();
+  let calls = 0;
+  const fetch = createFetchChain([
+    conditionalGetTier(async () => { throw new Error("HTTP " + status); }),
+    scraplingTier(async () => { calls++; return GOOD_PAGE; }),
+  ],store)("refusal");
+  let rejected = false;
+  try { await fetch("https://example.org", {etag:null,lastModified:null}); }
+  catch { rejected = true; }
+  ok("refusal stops fallback " + status, rejected && calls === 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -287,8 +287,8 @@ export async function runLaneDiscoveryBatch(params: {
   }
 
   const taxonomy = params.taxonomy ?? loadTaxonomy();
-  const universe = buildLaneSearchPlans(taxonomy, cycleYear);
   const offset = params.offset ?? discoveryOffsetForDate(now, laneLimit);
+  const universe = buildLaneSearchPlans(taxonomy, cycleYear, Math.floor(offset / taxonomy.lanes.length));
   const plans = Array.from(
     { length: Math.min(laneLimit, universe.length) },
     (_, index) => universe[(offset + index) % universe.length],

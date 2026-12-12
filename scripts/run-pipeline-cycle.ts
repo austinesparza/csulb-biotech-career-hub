@@ -30,6 +30,7 @@ async function main(): Promise<void> {
     reviewTasksCreated: report.reviewTasksCreated,
     reconciliation: report.reconciliation,
     discovery: report.discovery,
+    verification: report.verification,
     extraction: report.extraction,
     sheetSync: report.sheetSync,
     errors: report.errors,

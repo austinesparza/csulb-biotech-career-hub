@@ -98,3 +98,19 @@ describe('canonical public ATS ingestion adapters', () => {
     expect(result.issues[0]?.message).toContain('stable HTTPS URL');
   });
 });
+
+it.each([false,true])('walks Lever pages and rejects repeated rows (repeat=%s)', async repeat => {
+  const urls: string[] = [];
+  const result = await fetchPublicApiJobs({
+    source: { source_name:'Example', source_kind:'lever', source_identifier:'example',
+      api_endpoint:'https://api.lever.co/v0/postings/example?mode=json&limit=1' },
+    fetcher: async url => {
+      urls.push(url);
+      return response(urls.length === 1 || repeat ? fixture('lever.json') : '[]')(url);
+    }
+  });
+  expect(urls).toHaveLength(2);
+  expect(urls[1]).toContain('skip=1');
+  expect(result.ok).toBe(!repeat);
+  if (result.ok) expect(result.recordsSeen).toBe(1);
+});

@@ -318,7 +318,7 @@ async function fetchPage(url: string, fetcher: PageFetcher, scrapling: ((url: st
     };
     // Rendering is a fetch tier, not a bypass: it runs only for a governed
     // source, only when the operator enabled Scrapling, and only on a 200 shell.
-    if (scrapling && response.status === 200 && looksUnusable(response.body)) {
+    if (scrapling && response.status === 200 && /JavaScript|JS-rendered shell/.test(looksUnusable(response.body) ?? "")) {
       try {
         const rendered = await scrapling(response.finalUrl);
         if (typeof rendered === "string") {
@@ -441,7 +441,7 @@ export async function runPostingVerificationBatch(params: {
         hostLastFetch.set(host, Date.now());
         hostCount.set(host, (hostCount.get(host) ?? 0) + 1);
         report.fetched++;
-        if ([401, 403, 429].includes(fetched.status)) blockedHosts.add(host);
+        if ([401, 403, 407, 429, 451].includes(fetched.status) || (fetched.body && /bot-check|access denied|login|rate limit/i.test(looksUnusable(fetched.body) ?? ""))) blockedHosts.add(host);
         // A redirect that leaves the reviewed host is not evidence from that
         // host: nothing from the foreign page is stored or assessed.
         const scopeHosts = verificationScope(governance.source)?.hosts ?? [];
@@ -483,7 +483,7 @@ export async function runPostingVerificationBatch(params: {
       }
 
       const decision = decideVerification({
-        lead: candidate, assessment, governanceReason, existing, retrievedAt: fetched?.retrievedAt ?? now.toISOString(),
+        lead: candidate, audience: "all_students", assessment, governanceReason, existing, retrievedAt: fetched?.retrievedAt ?? now.toISOString(),
       });
       // Institution-restricted boards stay excluded even when the page is silent.
       const restriction = governance.mode !== "blocked" ? sourceInstitutionRestriction(governance.source) : null;

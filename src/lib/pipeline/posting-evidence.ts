@@ -84,7 +84,7 @@ const CLOSED_PATTERNS: [RegExp, string][] = [
   [/no longer (?:accepting|taking) applications/i, "no longer accepting applications"],
   [/(?:this|the) (?:job|position|role|posting|requisition|opportunity) (?:is|has been) (?:no longer available|closed|filled|removed|expired)/i, "role stated closed"],
   [/(?:job|position|role|posting) (?:has been )?filled/i, "role stated filled"],
-  [/no longer (?:available|open|active)/i, "role no longer available"],
+  [/(?:role|position|opening|job|posting|vacancy|requisition) (?:is )?no longer (?:available|open|active)/i, "role no longer available"],
   [/(?:job|posting|requisition) is (?:inactive|closed)/i, "role inactive"],
   [/applications? (?:for this (?:job|role|position) )?(?:are|is) (?:now )?closed/i, "applications closed"],
   [/(?:this|the) (?:position|job|role) is (?:currently )?not open for new applications/i, "applications closed"],
@@ -102,7 +102,17 @@ const ERROR_PATTERNS: [RegExp, string][] = [
 ];
 
 const APPLY_TEXT = /\b(?:apply now|apply for (?:this|the) (?:job|position|role)|apply to (?:this|the) (?:job|position)|apply online|submit (?:an |your )?application|start (?:your )?application)\b/i;
-const APPLY_MARKUP = /<(?:a|button)\b[^>]*(?:href="[^"]*apply[^"]*"|data-[a-z-]*apply|id="[^"]*apply[^"]*"|class="[^"]*apply[^"]*")/i;
+// Only active controls in employer markup can support a review candidate.
+function hasApplyControl(body: string): boolean {
+  const html = body.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+  for (const [,tag,attrs,label] of html.matchAll(/<(a|button)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi)) {
+    if (/\s(?:hidden|disabled)\b|aria-(?:disabled|hidden)\s*=\s*["']?true|display\s*:\s*none/i.test(attrs)) continue;
+    if (tag.toLowerCase() === "a" && !/\shref\s*=\s*["'](?:https?:\/\/|\/|#\w|\.{1,2}\/|[a-z0-9_-]+(?:[/?]|["']))/i.test(attrs)) continue;
+    const text = htmlToText(label).trim() || attrs.match(/aria-label=["']([^"']+)["']/i)?.[1] || "";
+    if (/^(?:apply|i['’]m interested)\b/i.test(text) || APPLY_TEXT.test(text)) return true;
+  }
+  return false;
+}
 
 const REQUISITION_LABEL = /(?:job\s+requisition\s+id|requisition\s+(?:id|number|#)|req(?:uisition)?\.?\s*(?:id|#|no\.?)|job\s+id|posting\s+id|job\s+number)\s*[:#]?\s*([A-Z]{0,4}[-_]?\d[\d-]{3,}[A-Z0-9-]*)/gi;
 
@@ -185,7 +195,7 @@ export function extractGates(text: string, state: PageState, retrievedAt: string
   const gates = unknownGates();
   gates.applyState = state === "apply_visible"
     ? stateEvidence("apply_visible", firstMatch(text, [APPLY_TEXT])?.quote ?? null)
-    : state === "closed" || state === "expired" || state === "removed"
+    : state === "closed" || state === "expired"
       ? stateEvidence("closed_stated", firstMatch(text, CLOSED_PATTERNS.map(([p]) => p))?.quote ?? null)
       : stateEvidence("unknown");
 
@@ -348,16 +358,17 @@ export function assessFetchedPage(input: { page: FetchedPage; expected: PostingI
       reason: `Redirected to a different tenant (${finalIdentity.host})` };
   }
 
-  const error = ERROR_PATTERNS.find(([pattern]) => pattern.test(text));
-  const closed = CLOSED_PATTERNS.find(([pattern]) => pattern.test(text));
-  if (closed) {
-    return { ...withText, gates: extractGates(text, "closed", page.retrievedAt), state: "closed", reason: `Employer page: ${closed[1]}` };
+  if (expected.tenantKey && finalIdentity && expected.tenantKey !== finalIdentity.tenantKey) {
+    return { ...withText, gates: unknownGates(), state: "redirected_away", reason: "Recruiting tenant changed" };
   }
+
+  const error = ERROR_PATTERNS.find(([pattern]) => pattern.test(text));
+
   if (error && text.length < 3000) {
     return { ...withText, gates: unknownGates(), state: "error_page", reason: `HTTP 200 carrying a ${error[1]}` };
   }
   const unusable = looksUnusable(body);
-  if (unusable) {
+  if (unusable && !(/^only /.test(unusable) && CLOSED_PATTERNS.some(([pattern]) => pattern.test(text)))) {
     const blocked = /bot-check|access denied|login|rate limit/i.test(unusable);
     return { ...withText, text: text || null, gates: unknownGates(), state: blocked ? "blocked" : "script_only",
       reason: `HTTP 200 but ${unusable}; Apply and eligibility cannot be read` };
@@ -368,12 +379,16 @@ export function assessFetchedPage(input: { page: FetchedPage; expected: PostingI
     return { ...withText, gates: extractGates(text, "requisition_conflict", page.retrievedAt), state: "requisition_conflict",
       reason: `URL names ${expected.requisitionId}; page states ${requisitionIdsOnPage.join(", ")}` };
   }
+  const closed = CLOSED_PATTERNS.find(([pattern]) => pattern.test(text));
+  if (closed) {
+    return { ...withText, gates: extractGates(text, "closed", page.retrievedAt), state: "closed", reason: `Employer page: ${closed[1]}` };
+  }
   const deadline = extractDeadlineEvidence(text);
   if (deadline.date && deadline.date < campusDate(Date.parse(page.retrievedAt))) {
     return { ...withText, gates: extractGates(text, "expired", page.retrievedAt), state: "expired",
       reason: `Employer-stated deadline ${deadline.date} is before the retrieval date` };
   }
-  const applyVisible = APPLY_TEXT.test(text) || APPLY_MARKUP.test(body);
+  const applyVisible = hasApplyControl(body);
   if (!applyVisible) {
     return { ...withText, gates: extractGates(text, "ambiguous", page.retrievedAt), state: "ambiguous",
       reason: "Readable page without a visible Apply control; open state is unknown" };

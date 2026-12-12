@@ -27,7 +27,7 @@ export interface EmployerSearchPlan {
  * an opportunity term, "2027 OR summer" and an eligibility phrase together,
  * which cannot match generic or off-cycle titles.
  */
-export function buildLaneSearchPlans(taxonomy: Taxonomy, cycleYear: number): LaneSearchPlan[] {
+export function buildLaneSearchPlans(taxonomy: Taxonomy, cycleYear: number, rotation = 0): LaneSearchPlan[] {
   if (!Number.isInteger(cycleYear) || cycleYear < 2020 || cycleYear > 2100) {
     throw new Error("cycleYear must be a four-digit year");
   }
@@ -43,10 +43,9 @@ export function buildLaneSearchPlans(taxonomy: Taxonomy, cycleYear: number): Lan
       queries.push({ route: roles.route, query: roles.query });
       if (index === 0 && linkedin) queries.push({ route: linkedin.route, query: linkedin.query });
     });
-    // Three ATS-scoped queries per lane, one host each, cycling methods so a
-    // lane with one or two methods still reaches Workday, Greenhouse and iCIMS.
+    // Advance three hosts after each full pass without increasing provider calls.
     for (let index = 0; index < Math.min(3, ATS_SEARCH_HOSTS.length) && methods.length > 0; index++) {
-      const ats = methodQueryFamilies({ term: methods[index % methods.length], lane: lane.id, atsHost: ATS_SEARCH_HOSTS[index], linkedin: false })[1];
+      const ats = methodQueryFamilies({ term: methods[index % methods.length], lane: lane.id, atsHost: ATS_SEARCH_HOSTS[(rotation * 3 + index) % ATS_SEARCH_HOSTS.length], linkedin: false })[1];
       queries.push({ route: ats.route, query: ats.query });
     }
     return {

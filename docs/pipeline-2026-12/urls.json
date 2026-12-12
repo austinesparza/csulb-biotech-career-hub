@@ -1,0 +1,122 @@
+[
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017350567",
+    "id": "3743990017350567",
+    "observation": "intern posting",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017189496",
+    "id": "3743990017189496",
+    "observation": "intern posting",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017347686",
+    "id": "3743990017347686",
+    "observation": "intern posting",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017348396",
+    "id": "3743990017348396",
+    "observation": "intern posting",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017140551-2027-bio-cmc-chemistry-manufacturing-and-control-drug-substance-intern",
+    "id": "3743990017140551",
+    "observation": "intern posting",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017201316",
+    "id": "3743990017201316",
+    "observation": "intern posting",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017174976-2027-aims-bioard-intern",
+    "id": "3743990017174976",
+    "observation": "intern posting",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017319561-2027-rdqa-ai-tools-intern",
+    "id": "3743990017319561",
+    "observation": "intern posting",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990016416916-2027-product-development-science-and-technology-intern-undergraduate-",
+    "id": "3743990016416916",
+    "observation": "intern posting",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.smartrecruiters.com/AbbVie/3743990017174936-2027-biocmc-chemistry-manufacturing-and-control-developability-intern",
+    "id": "3743990017174936",
+    "observation": "intern posting",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.lever.co/enveda/f1c510ba-349c-45fc-97a2-bd379954243b",
+    "id": "f1c510ba-349c-45fc-97a2-bd379954243b",
+    "observation": "unverified URL",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.lever.co/genbio/7d0b5764-48ce-4d06-93d2-431742d35604",
+    "id": "7d0b5764-48ce-4d06-93d2-431742d35604",
+    "observation": "unverified URL",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.lever.co/enveda/f1c510ba-349c-45fc-97a2-bd379954243b/apply",
+    "id": "f1c510ba-349c-45fc-97a2-bd379954243b",
+    "observation": "unverified URL",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.lever.co/genbio",
+    "id": null,
+    "observation": "board",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.lever.co/bioagilytix/15cf94be-093e-49a6-ad47-e5aea261829e",
+    "id": "15cf94be-093e-49a6-ad47-e5aea261829e",
+    "observation": "unverified URL",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.ashbyhq.com/genesis-molecular-ai/44e3cbdc-949c-426e-a80a-b41c73ad6a99",
+    "id": "44e3cbdc-949c-426e-a80a-b41c73ad6a99",
+    "observation": "unverified URL",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.ashbyhq.com/openai/d2b97783-e212-4914-beda-5646c14581e1/",
+    "id": "d2b97783-e212-4914-beda-5646c14581e1",
+    "observation": "JS shell",
+    "split": "dev"
+  },
+  {
+    "url": "https://jobs.ashbyhq.com/genesis-molecular-ai/3de36849-b8da-4da9-bd22-d706343db9e1",
+    "id": "3de36849-b8da-4da9-bd22-d706343db9e1",
+    "observation": "JS shell",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.ashbyhq.com/adaptyv/0b758124-722a-4557-b16b-5ad38e6b7986",
+    "id": "0b758124-722a-4557-b16b-5ad38e6b7986",
+    "observation": "unverified URL",
+    "split": "held"
+  },
+  {
+    "url": "https://jobs.ashbyhq.com/formbio/f0714112-aa8e-4da0-890f-eb6d5615802a",
+    "id": "f0714112-aa8e-4da0-890f-eb6d5615802a",
+    "observation": "unverified URL",
+    "split": "held"
+  }
+]

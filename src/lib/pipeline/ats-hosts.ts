@@ -4,6 +4,8 @@ const EXACT_ATS_HOSTS = new Set([
   'jobs.ashbyhq.com',
   'jobs.jobvite.com',
   'jobs.lever.co',
+  'jobs.eu.lever.co',
+  'jobs.smartrecruiters.com',
   'recruiting.ultipro.com',
 ]);
 
@@ -27,6 +29,7 @@ export function atsSearchClause(): string {
   return [
     'site:boards.greenhouse.io',
     'site:jobs.lever.co',
+    'site:jobs.smartrecruiters.com',
     'site:jobs.ashbyhq.com',
     'site:myworkdayjobs.com',
     'site:jobs.jobvite.com',

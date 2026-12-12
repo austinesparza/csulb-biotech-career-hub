@@ -18,7 +18,7 @@ import registry from "../../../data/ats-tenant-registry.json";
 import { canonicalizeUrl } from "../ingestion/normalize";
 
 export type PostingSystem =
-  | "greenhouse" | "greenhouse_embed" | "workday" | "lever" | "ashby" | "icims" | "yello"
+  | "smartrecruiters" | "greenhouse" | "greenhouse_embed" | "workday" | "lever" | "ashby" | "icims" | "yello"
   | "prismhr" | "adp" | "phenom" | "radancy" | "successfactors" | "jnj" | "program"
   | "employer_site" | "linkedin" | "aggregator" | "unknown";
 
@@ -127,6 +127,15 @@ export function resolvePostingIdentity(rawUrl: string | null | undefined): Posti
   if (AGGREGATOR_HOSTS.some((domain) => hostMatches(host, domain))) {
     return identity({ ...base, system: "aggregator", tenantKey: null, requisitionId: null, detailPage: false,
       notes: ["Aggregator or syndicated copy; find the employer requisition"] });
+  }
+
+  if (host === "jobs.smartrecruiters.com") {
+    const site = parts[0]?.toLowerCase() ?? null;
+    const id = parts.length === 2 && site && /^[a-z0-9_-]+$/.test(site)
+      ? parts[1].match(/^(\d{10,20})(?:-.+)?$/)?.[1] ?? null : null;
+    return identity({ ...base, system: "smartrecruiters", tenantKey: site ? "smartrecruiters/" + site : null,
+      requisitionId: id, detailPage: !!id, tenant: findTenant(host, site),
+      notes: id ? [] : ["Missing employer or numeric posting ID"] });
   }
 
   // Greenhouse hosted boards: /{board}/jobs/{id}

@@ -112,6 +112,7 @@ export const ATS_SEARCH_HOSTS = [
   "icims.com",
   "jobs.lever.co",
   "jobs.ashbyhq.com",
+  "jobs.smartrecruiters.com",
   "boards.greenhouse.io",
   "yello.co",
   "prismhr-hire.com",
@@ -146,7 +147,7 @@ export function registryEmployers(): string[] {
   return [...new Set(TENANTS.filter((tenant) => !tenant.shared).map((tenant) => tenant.employer))].sort();
 }
 
-const SHARED_HOSTS = new Set(["job-boards.greenhouse.io", "boards.greenhouse.io", "workforcenow.adp.com", "www.zintellect.com"]);
+const SHARED_HOSTS = new Set(["jobs.smartrecruiters.com", "jobs.ashbyhq.com", "jobs.lever.co", "jobs.eu.lever.co", "job-boards.greenhouse.io", "boards.greenhouse.io", "workforcenow.adp.com", "www.zintellect.com"]);
 
 /**
  * Query families for one employer. No arm except `employer_graduate` requires

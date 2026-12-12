@@ -160,6 +160,7 @@ function priorityFor(gates: PostingGates, retrievedAt: string): number {
  */
 export function decideVerification(input: {
   lead: VerificationLead;
+  audience?: "masters" | "all_students";
   assessment: PageAssessment | null;
   governanceReason?: string | null;
   existing: ExistingRecord[];
@@ -206,7 +207,10 @@ export function decideVerification(input: {
     return decision("unresolved_governance");
   }
   reasons.push(assessment.reason);
-  if (assessment.state === "closed" || assessment.state === "expired") return decision("closed");
+  if (assessment.state === "closed" || assessment.state === "expired") {
+    if (requisition === "conflict") return decision("unresolved_conflict");
+    return decision("closed");
+  }
   if (assessment.state === "requisition_conflict") return decision("unresolved_conflict");
   if (assessment.state !== "apply_visible") return decision("unresolved_page");
   if (title === "different") {
@@ -222,7 +226,7 @@ export function decideVerification(input: {
     reasons.push("An open verification already sent this requisition to review");
     return decision("repeat_candidate");
   }
-  const exclusion = gates.degreeLevel.value === "undergraduate_only" || gates.degreeLevel.value === "phd_only"
+  const exclusion = input.audience !== "all_students" && (gates.degreeLevel.value === "undergraduate_only" || gates.degreeLevel.value === "phd_only")
     ? `Employer text restricts degree level: ${gates.degreeLevel.quote}`
     : gates.institutionRestriction.value === "named_institution_only"
       ? `Employer text restricts applicants to one institution: ${gates.institutionRestriction.quote}`

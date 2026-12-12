@@ -715,6 +715,12 @@ export async function fetchGreenhouseJobs(
       }, { fetchedAt, requestUrl, finalUrl, httpStatus, contentType, etag, lastModified, rawResponseText });
     }
 
+    const total = parsed.meta?.total;
+    if (total !== undefined && (!Number.isSafeInteger(total) || total !== parsed.jobs.length)) {
+      return makeFailure({ errorClass: 'schema', code: 'invalid_shape',
+        message: 'Greenhouse count mismatch. Preserve the partial response and retry next cycle.', httpStatus },
+        { fetchedAt, requestUrl, finalUrl, httpStatus, contentType, etag, lastModified, rawResponseText });
+    }
     // --- Normalize each job ---
     const candidates: NormalizedSourcePosting[] = [];
     const issues: ConnectorIssue[] = [];

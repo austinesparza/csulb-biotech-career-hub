@@ -209,6 +209,23 @@ export function staticPageResult(source: RunnableJobSource, rawText: string, out
   };
 }
 
+// Reuse only a successful snapshot for this exact reviewed source and URL.
+// A failed archive lookup degrades to an unconditional request.
+async function priorSnapshot(source: RunnableJobSource, db: SupabaseClient) {
+  try {
+    const { data } = await db.from("source_payloads")
+      .select("etag,last_modified,sha256,storage_path,source_fetch_runs!inner(job_source_id,status)")
+      .eq("request_url", source.careers_url).eq("source_fetch_runs.job_source_id", source.id)
+      .eq("source_fetch_runs.status","completed").eq("status_code",200)
+      .order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if (!data || !(data.etag || data.last_modified) || !data.storage_path?.startsWith(source.id + "/")) return null;
+    const file = await db.storage.from("source-payloads").download(data.storage_path);
+    if (!file.data) return null;
+    const body = await file.data.text();
+    return sha256Hex(body) === data.sha256 ? { body, etag: data.etag, lastModified: data.last_modified } : null;
+  } catch { return null; }
+}
+
 async function fetchStaticPage(source: RunnableJobSource, db: SupabaseClient, privateTest = false): Promise<ConnectorFetchResult> {
   const tiers = [conditionalGetTier(async (url, options) => safeFetch(url, options))];
   if (process.env.PIPELINE_SCRAPLING_ENABLED === "true") tiers.push(scraplingTier(createScraplingClient()));
@@ -218,7 +235,11 @@ async function fetchStaticPage(source: RunnableJobSource, db: SupabaseClient, pr
   });
   const fetcher = chain(source.id);
   try {
-    const response = await fetcher(source.careers_url, { etag: null, lastModified: null });
+    const prior = !privateTest && source.fetch_tier === 0 ? await priorSnapshot(source, db) : null;
+    const response = await fetcher(source.careers_url, { etag: prior?.etag ?? null, lastModified: prior?.lastModified ?? null });
+    if (!("body" in response) && prior && fetcher.lastOutcome()?.tier === 0) {
+      return staticPageResult(source, prior.body, fetcher.lastOutcome());
+    }
     if (!("body" in response)) {
       return failure(source, "Static page returned 304 but no prior body is available to this run");
     }
