@@ -102,7 +102,7 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
       <section className="board-shell" aria-labelledby="board-title">
         <h2 className="sr-only" id="board-title">Opportunity board</h2>
 
-        <form key={JSON.stringify([q,focus,loc,sort,paid])} className="filters" id="opportunity-filters" method="get">
+        <form key={JSON.stringify([q,focus,loc,sort,paid])} className="filters" id="opportunity-filters" action="/internships#results" method="get">
           <label className="filter-field filter-search">
             <span>Search</span>
             <input name="q" defaultValue={q ?? ''} placeholder="Employer, role or method" maxLength={80} />
@@ -140,28 +140,31 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
             : <Link href="/explore">Find a field by skill →</Link>}
           <Link href="/submit">Submit a role</Link>
         </div>
-        {opportunities.length >= 200 && <p className="guide-note">Showing the first 200 search results. Narrow your search before filtering by student level.</p>}
+        <div id="results" tabIndex={-1}>
+          {opportunities.length >= 200 && <p className="guide-note">Showing the first 200 search results. Narrow your search before filtering by student level.</p>}
 
-        {audience && opportunities.length === 0 && (
-          <input type="hidden" form="opportunity-filters" name="audience" value={audience} />
-        )}
-        {error && <div className="notice" role="alert"><span>!</span><span>Could not load opportunities. Please try again later.</span></div>}
-        {!error && opportunities.length === 0 && (
-          <div className="journey-empty" role="status">
-            <h2>No matching opportunities right now</h2>
-            <p>Try another filter or <Link href="/internships">clear filters</Link>. Look up past job titles and employers while you wait.</p>
-            <Link href={field ? '/companies?field=' + field.id : '/companies'}>Explore employers →</Link>
-          </div>
-        )}
-        {opportunities.length > 0 && (
-          <Board
-            key={JSON.stringify([q, focus, loc, sort, paid, audience])}
-            opportunities={opportunities}
-            sorted={!!sort}
-            initialAudience={audience}
-            referenceTime={new Date().toISOString()}
-          />
-        )}
+          {audience && opportunities.length === 0 && (
+            <input type="hidden" form="opportunity-filters" name="audience" value={audience} />
+          )}
+          {error && <div className="notice" role="alert"><span>!</span><span>Could not load opportunities. Please try again later.</span></div>}
+          {!error && opportunities.length === 0 && (
+            <div className="journey-empty" role="status">
+              <h2>No matching opportunities right now</h2>
+              <p>Try another filter or <Link href="/internships">clear filters</Link>. Look up past job titles and employers while you wait.</p>
+              <Link href={field ? '/companies?field=' + field.id : '/companies'}>Explore employers →</Link>
+            </div>
+          )}
+          {opportunities.length > 0 && (
+            <Board
+              key={JSON.stringify([q, focus, loc, sort, paid, audience])}
+              opportunities={opportunities}
+              sorted={!!sort}
+              initialAudience={audience}
+              referenceTime={new Date().toISOString()}
+            />
+          )}
+          <a className="journey-link" href="#opportunity-filters">Back to filters ↑</a>
+        </div>
       </section>
     </div>
   );

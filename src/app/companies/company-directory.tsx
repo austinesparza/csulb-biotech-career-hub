@@ -37,7 +37,7 @@ export function CompanyDirectory({companies, currentUnavailable, initialField, i
 
   return (
     <>
-      <div className="directory-search" onChange={() => setLimit(PAGE_SIZE)}>
+      <div id="directory-filters" className="directory-search" onChange={() => setLimit(PAGE_SIZE)}>
         <label>Search employers
           <input type="search" value={query} maxLength={160} onChange={e => setQuery(e.target.value)} placeholder="Employer, city or earlier role" />
         </label>
@@ -107,10 +107,13 @@ export function CompanyDirectory({companies, currentUnavailable, initialField, i
           })}
         </ul>
       )}
-      {filtered.length > displayed.length &&
-        <button type="button" className="journey-button" onClick={showMore}>
-          Show {Math.min(PAGE_SIZE, filtered.length - displayed.length)} more employers ({filtered.length - displayed.length} remaining)
-        </button>}
+      <div className="finder-foot">
+        {filtered.length > displayed.length &&
+          <button type="button" className="journey-button" onClick={showMore}>
+            Show {Math.min(PAGE_SIZE, filtered.length - displayed.length)} more employers ({filtered.length - displayed.length} remaining)
+          </button>}
+        <a className="journey-link" href="#directory-filters">Back to filters ↑</a>
+      </div>
     </>
   );
 }

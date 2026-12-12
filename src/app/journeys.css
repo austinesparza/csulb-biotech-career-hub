@@ -12,8 +12,9 @@
   --headline: clamp(2.55rem, 4.6vw, 4.5rem);
   --section-title: clamp(2rem, 3vw, 3.1rem);
 }
-html {scroll-padding-top: 90px}
-.masthead {background: var(--paper); backdrop-filter: none; border-color: var(--rule)}
+/* Keep keyboard targets unobscured when the browser scrolls an expanded role into view. */
+html {scroll-padding-top: 16px}
+.masthead {position: relative; background: var(--paper); backdrop-filter: none; border-color: var(--rule)}
 .masthead-inner {min-height: 72px; gap: clamp(12px,1.5vw,24px)}
 .brand-lockup .brand-name {font-size: 1.34rem; letter-spacing: -.035em}
 .brand-lockup .brand-campus {color: var(--ochre)}
@@ -293,4 +294,25 @@ html {scroll-padding-top: 90px}
 }
 @media (prefers-reduced-motion: reduce) {
   .journey-link:hover span, .journey-button:hover span {transform: none}
+}
+
+/* Allow larger system text to reflow without losing links or comparison content. */
+.masthead-inner, .masthead .site-nav {flex-wrap: wrap}
+.masthead .brand-name {white-space: normal; flex-wrap: wrap; overflow-wrap: anywhere}
+.masthead .brand-lockup {min-width: 0}
+.compare-sheet article {min-width: 0; grid-template-columns: minmax(0,1fr); overflow-wrap: anywhere}
+@media (max-width: 580px) {
+  .site-main {container: student / inline-size}
+  @container student (width < 19rem) {
+    :is(.jobs, .journal, .timing, .collection) {overflow-wrap: anywhere}
+    .jobs .audience-switch, .jobs .filters, .timing .calendar-watch-section {grid-template-columns: minmax(0,1fr)}
+    .jobs .audience-switch button {white-space: normal}
+    .jobs .filters .primary-button {grid-row: auto}
+    .field-tile h3, .journal .journey-link, .journal .journey-button {flex-wrap: wrap; white-space: normal}
+    .journal .home-zebrafish-media {max-width: 100%}
+    .timing .watchlist-controls, .jobs .opportunity-record, .jobs .record-summary {grid-template-columns: minmax(0,1fr)}
+    .timing .watchlist-controls :is(label,input), .jobs .opportunity-record > * {min-width: 0; max-width: 100%}
+    .jobs .opportunity-record :is(a,span,dt,dd,strong) {white-space: normal; overflow-wrap: anywhere}
+    .jobs .record-aside, .jobs .record-main, .timing .watchlist {min-width: 0}
+  }
 }
