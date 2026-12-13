@@ -16,6 +16,7 @@
  *   - "not_stated" means the readable page did not mention it. It is not a
  *     claim that the restriction does not exist.
  */
+import { inspectPostingMarkup } from "./application-control";
 import { campusDate } from "../opportunityLifecycle";
 import { htmlToText } from "./connectors/types";
 import { looksUnusable } from "./fetch-chain";
@@ -102,18 +103,6 @@ const ERROR_PATTERNS: [RegExp, string][] = [
 ];
 
 const APPLY_TEXT = /\b(?:apply now|apply for (?:this|the) (?:job|position|role)|apply to (?:this|the) (?:job|position)|apply online|submit (?:an |your )?application|start (?:your )?application)\b/i;
-// Only active controls in employer markup can support a review candidate.
-function hasApplyControl(body: string): boolean {
-  const html = body.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
-  for (const [,tag,attrs,label] of html.matchAll(/<(a|button)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi)) {
-    if (/\s(?:hidden|disabled)\b|aria-(?:disabled|hidden)\s*=\s*["']?true|display\s*:\s*none/i.test(attrs)) continue;
-    if (tag.toLowerCase() === "a" && !/\shref\s*=\s*["'](?:https?:\/\/|\/|#\w|\.{1,2}\/|[a-z0-9_-]+(?:[/?]|["']))/i.test(attrs)) continue;
-    const text = htmlToText(label).trim() || attrs.match(/aria-label=["']([^"']+)["']/i)?.[1] || "";
-    if (/^(?:apply|i['’]m interested)\b/i.test(text) || APPLY_TEXT.test(text)) return true;
-  }
-  return false;
-}
-
 const REQUISITION_LABEL = /(?:job\s+requisition\s+id|requisition\s+(?:id|number|#)|req(?:uisition)?\.?\s*(?:id|#|no\.?)|job\s+id|posting\s+id|job\s+number)\s*[:#]?\s*([A-Z]{0,4}[-_]?\d[\d-]{3,}[A-Z0-9-]*)/gi;
 
 function sentenceAround(text: string, index: number, length: number): string {
@@ -336,7 +325,9 @@ export function assessFetchedPage(input: { page: FetchedPage; expected: PostingI
   if (page.status >= 400) return { ...base, state: "fetch_error", reason: `HTTP ${page.status}` };
   if (page.status !== 200 && page.status !== 203) return { ...base, state: "ambiguous", reason: `Unexpected HTTP ${page.status}` };
   const body = page.body ?? "";
-  const text = pageText(body, page.contentType);
+  const markup = (!page.contentType || /html/i.test(page.contentType)) && /<[a-z]/i.test(body)
+    ? inspectPostingMarkup(body, page.finalUrl ?? page.requestedUrl, expected) : null;
+  const text = markup?.text ?? pageText(body, page.contentType);
   const finalIdentity = page.finalUrl ? resolvePostingIdentity(page.finalUrl) : null;
   const pageTitle = pageTitleFrom(body, text);
   const requisitionIdsOnPage = requisitionIdsInText(text);
@@ -388,13 +379,15 @@ export function assessFetchedPage(input: { page: FetchedPage; expected: PostingI
     return { ...withText, gates: extractGates(text, "expired", page.retrievedAt), state: "expired",
       reason: `Employer-stated deadline ${deadline.date} is before the retrieval date` };
   }
-  const applyVisible = hasApplyControl(body);
+  const applyVisible = markup?.label;
   if (!applyVisible) {
     return { ...withText, gates: extractGates(text, "ambiguous", page.retrievedAt), state: "ambiguous",
       reason: "Readable page without a visible Apply control; open state is unknown" };
   }
-  return { ...withText, gates: extractGates(text, "apply_visible", page.retrievedAt), state: "apply_visible",
-    reason: "Apply control visible in the stored employer text at retrieval time" };
+  const gates = extractGates(text, "apply_visible", page.retrievedAt);
+  gates.applyState = stateEvidence("apply_visible", applyVisible);
+  return { ...withText, gates, state: "apply_visible",
+    reason: "Application control found in the snapshot. Destination availability remains unverified" };
 }
 
 const TITLE_NOISE = new Set(["intern", "interns", "internship", "co", "op", "coop", "the", "a", "an", "and", "of", "for", "in", "at", "to", "program", "summer", "spring", "fall", "winter", "2026", "2027", "2028", "future", "talent", "xmlname", "opportunities", "opportunity", "start"]);

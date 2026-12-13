@@ -22,7 +22,7 @@ function page(url: string, body: string | null, status = 200, extra: Partial<Fet
 function html(title: string, paragraphs: string[], apply = true): string {
   return `<!doctype html><html><head><title>${title}</title></head><body><main><h1>${title}</h1>`
     + paragraphs.map((p) => `<p>${p}</p>`).join('')
-    + (apply ? '<a class="btn apply" href="/apply">Apply now</a>' : '')
+    + (apply ? '<a class="btn apply" href="#application">Apply now</a><form id="application"></form>' : '')
     + '<footer>Equal opportunity employer. We consider all qualified applicants without regard to protected status. Learn about our benefits, culture and hiring process on our careers site.</footer>'
     + '</main></body></html>';
 }
@@ -359,6 +359,19 @@ console.log('=== Runner boundary ===');
     !rendered.outcomes.review_candidate && rendered.reviewTasks === 0
       && calls.rpc.some((row) => row.page_state === 'ambiguous' && row.outcome === 'unresolved_page'), rendered);
 
+  calls.rpc.length = 0; calls.uploads.length = 0;
+  const outsidePath = await runPostingVerificationBatch({ db: db as never, storage, fetcher: shellFetch,
+    scrapling: async () => ({ html: jnjBody, finalUrl: JNJ, status: 200,
+      history: [{url: JNJ.replace('/en/jobs/', '/other/jobs/'),status:302}] }),
+    now: new Date(AT), limit: 5, hostSpacingMs: 0, runId: 'wrong-path' });
+  ok('a renderer leaving the reviewed path cannot supply evidence', outsidePath.reviewTasks===0 &&
+    !calls.uploads.length && calls.rpc.some(row=>row.page_state==='redirected_away'), outsidePath);
+  calls.rpc.length = 0; calls.uploads.length = 0;
+  const unattested = await runPostingVerificationBatch({ db: db as never, storage, fetcher: shellFetch,
+    scrapling: async () => 'This job is closed.',
+    now: new Date(AT), limit: 5, hostSpacingMs: 0, runId: 'missing-final-url' });
+  ok('unattested renderer text cannot close a posting', !unattested.outcomes.closed &&
+    calls.rpc.some(row=>row.page_state==='ambiguous'), unattested);
   calls.rpc.length = 0; calls.uploads.length = 0;
   const structured = await runPostingVerificationBatch({ db: db as never, storage, fetcher: shellFetch,
     scrapling: async () => ({ html: jnjBody, finalUrl: JNJ, status: 200, history: [] }),

@@ -260,7 +260,7 @@ export function fixtureHtml(row: EvalCase): { status: number; body: string } | n
     return { status: 200, body: '<html><head><title>Workday</title><script src="/wday/cxs/app.js"></script></head><body><div id="root"></div><noscript>Please enable JavaScript to view this page.</noscript></body></html>' };
   }
   const paragraphs = (row.page.paragraphs ?? []).map((text) => (text === "Apply now"
-    ? '<a class="apply-button" href="/apply">Apply now</a>'
+    ? '<a class="apply-button" href="#application">Apply now</a><form id="application"></form>'
     : `<p>${text.replace(/&/g, "&amp;")}</p>`)).join("");
   const reqLine = row.expected.requisitionId ? `<p>Requisition ID: ${row.expected.requisitionId}</p>` : "";
   return {

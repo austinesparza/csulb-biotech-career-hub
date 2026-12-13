@@ -100,5 +100,20 @@ console.log('\n=== Reviewed origin boundary ===\n');
   }
 }
 
+{
+  const original = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = async input => {
+    requests.push(String(input));
+    return new Response(null, {status:302, headers:{location:'/other/jobs/R-1'}});
+  };
+  try {
+    let refused = false;
+    try { await safeFetch('https://8.8.8.8/jobs/R-1', {allowUrl: u => u.pathname.startsWith('/jobs/')}); }
+    catch (error) { refused = error instanceof BlockedUrlError; }
+    ok('same-origin out-of-scope redirect is refused before the second request', refused && requests.length === 1);
+  } finally { globalThis.fetch = original; }
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

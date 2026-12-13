@@ -45,7 +45,15 @@ Holdout uses Ginkgo plus a separate ten URLs. No identical requisition crosses t
 
 Both versions group the Lever variant and separate same-title QTAS postings. Production verification completeness in the observed lead pool was zero recorded verifications for 70 leads. No new live confirmations were written. Raw board replay also recovered all 32 records and all five paid internships. Two graduate-titled roles require separate eligibility review. No salary-range accuracy estimate is implied. The legacy evaluation retains its own historical arms and reports 70/86 query-reachable roles, a simulation. Neither search-engine recall nor an increase in live openings has been established.
 
-Two board GETs transferred 333,350 body bytes. Offline runs use zero network, model or search calls. Ginkgo full-payload replay through the in-memory repository produced 16 postings and versions, four drafts and six review tasks. Replaying after a simulated rejection produced zero additional tasks or records and retained the rejection. The verification decision recognized the duplicate. SQL review and publication boundaries ran separately on local PostgreSQL via PGlite with stubbed auth/storage. This is not a hosted worker run. Officer time, paid provider cost, baseline task delta and comparative model performance remain unmeasured. No new scraping dependencies. Test a model only on a separately labeled ambiguous set with storage authorization and a spending cap.
+Two board GETs transferred 333,350 body bytes. Offline runs use zero network, model or search calls. Ginkgo full-payload replay through the in-memory repository produced 16 postings and versions, four drafts and six review tasks. Replaying after a simulated rejection produced zero additional tasks or records and retained the rejection. The verification decision recognized the duplicate. SQL review and publication boundaries ran separately on local PostgreSQL via PGlite with stubbed auth/storage. This is not a hosted worker run. The parent produced the same six tasks in the single-board replay. Officer time, paid provider cost and comparative model performance remain unmeasured. Test a model only on a separately labeled ambiguous set with storage authorization and a spending cap.
+
+## Follow-up on application evidence
+
+A second comparison against dc2de7d3c25cd05aae34826ed4c24b85aff64498 uses [18 constructed controls](../../scripts/bench-application-controls.cjs) on a fixed job URL. The first implementation passed 4/18. The revised implementation passed 18/18. These adversarial cases measure specific regressions, not general accuracy. The legacy synthetic evaluation now represents an explicit Apply label with an in-page form instead of an unbound /apply link. The negative suite retains that generic link and expects uncertainty. No underlying employer labels were changed.
+
+The earlier regular expression missed hidden ancestors and accepted unrelated destinations. The new parse5 dependency parses markup offline without executing scripts or following links. The checker excludes hidden or inert sections, requires recognizable control labels, and checks link origin and requisition evidence. Static markup cannot establish computed CSS visibility or JavaScript behavior. A button can still lead nowhere. Cross-domain handoffs, bare application links and unusual labels can require manual confirmation. Officers should follow the official route to the matching form without submitting an application.
+
+The HTTP client checks tenant and approved path before each verification request. An external renderer must independently enforce its network policy. The worker checks its reported redirect history and drops evidence that left scope. Keep rendering off unless these restrictions can be enforced. A renderer response with no final URL cannot establish closure or application availability.
 
 ## Reproduce and operate
 
@@ -54,6 +62,7 @@ Use Node 22 or compatible, with dependencies installed in each checkout. Run fro
 ```sh
 npm ci --ignore-scripts
 CHECK_BENCH=1 node --conditions=react-server --import tsx scripts/bench-sources.cjs
+CHECK_BENCH=1 node --conditions=react-server --import tsx scripts/bench-application-controls.cjs
 npm run verify:eval
 npm test
 npm run test:pipeline

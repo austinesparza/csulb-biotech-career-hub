@@ -1,5 +1,5 @@
 /**
- * verification-runner.ts — the bounded loop between an indexed candidate URL
+ * verification-runner.ts | the bounded loop between an indexed candidate URL
  * and a reviewable, evidence-bearing employer posting.
  *
  *   select   bounded candidates from source research and discovery leads
@@ -141,6 +141,15 @@ function feedIdentifier(source: RunnableJobSource): string | null {
   return (typeof configured === "string" ? configured : source.source_identifier)?.toLowerCase() ?? null;
 }
 
+function withinScope(url: URL, scope: VerificationScope, tenantKey: string | null) {
+  return !!tenantKey && scope.tenantKey === tenantKey
+    && url.protocol === "https:" && !url.port && !url.username && !url.password
+    && scope.hosts.includes(url.hostname) && !/%(?:2f|5c|25)/i.test(url.pathname)
+    && scope.pathPrefixes.some(prefix => prefix !== "/" &&
+      (url.pathname === prefix || url.pathname.startsWith(prefix.endsWith("/") ? prefix : prefix + "/")))
+    && resolvePostingIdentity(url.href).tenantKey === tenantKey;
+}
+
 /**
  * Governance is decided per tenant, not per hostname family: a reviewed
  * Greenhouse board for Ginkgo authorizes nothing for another board on the same
@@ -155,13 +164,10 @@ export function governVerification(identity: PostingIdentity, sources: Verificat
       candidate = source; mode = "feed"; break;
     }
     const scope = verificationScope(source);
-    if (scope?.tenantKey && identity.tenantKey === scope.tenantKey && identity.url && identity.host
-      && new URL(identity.url).protocol === "https:" && scope.hosts.includes(identity.host)) {
-      const path = new URL(identity.url).pathname;
-      if (scope.pathPrefixes.length > 0 && scope.pathPrefixes.some((prefix) => path.startsWith(prefix))) {
-        candidate = source; mode = "page";
-        if (scope.enabled) break;
-      }
+    if (scope && identity.url && withinScope(new URL(identity.url), scope, identity.tenantKey)) {
+      candidate = source;
+      mode = "page";
+      if (scope.enabled) break;
     }
   }
   if (!candidate || !mode) {
@@ -284,11 +290,11 @@ export function skipPriorVerification(existing: ExistingRecord[], governance: Go
 
 function taskNotes(candidate: VerificationCandidate, decision: VerificationDecision, retrievedAt: string, pageTitle: string | null): string {
   const g = decision.gates;
-  const line = (label: string, value: string, quote: string | null) => `${label}: ${value}${quote ? ` — "${quote.slice(0, 220)}"` : ""}`;
+  const line = (label: string, value: string, quote: string | null) => `${label}: ${value}${quote ? ` | "${quote.slice(0, 220)}"` : ""}`;
   return redactContacts([
-    `Verified employer requisition: ${candidate.employer ?? "unknown employer"} — ${pageTitle ?? candidate.title ?? "untitled"} (${decision.identity.requisitionId ?? "no requisition ID"})`,
+    `Employer requisition for review: ${candidate.employer ?? "unknown employer"} | ${pageTitle ?? candidate.title ?? "untitled"} (${decision.identity.requisitionId ?? "no requisition ID"})`,
     decision.identity.url ?? candidate.url,
-    `Apply control visible in stored employer text at ${retrievedAt}. This is not publication approval.`,
+    `Application control found in the snapshot at ${retrievedAt}. Check that it opens this exact requisition before approval.`,
     line("Deadline", g.deadline.value, g.deadline.quote),
     line("Term", g.term.value, g.term.quote),
     line("Degree", g.degreeLevel.value, g.degreeLevel.quote),
@@ -359,9 +365,6 @@ export async function runPostingVerificationBatch(params: {
   const limit = params.limit ?? 5;
   if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw new Error("verification limit must be an integer from 1 to 20");
   const runId = params.runId ?? `verify:${now.toISOString().slice(0, 10)}`;
-  // Refuse cross-origin redirects before requesting their target. A reviewed
-  // source authorizes its own host, not every site it might redirect to.
-  const fetcher = params.fetcher ?? ((url: string) => safeFetch(url, { restrictOrigin: new URL(url).origin }));
   const sleep = params.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const spacing = params.hostSpacingMs ?? DEFAULT_HOST_SPACING_MS;
   const report: VerificationRunReport = {
@@ -437,35 +440,34 @@ export async function runPostingVerificationBatch(params: {
         governanceStatus = "fetched";
         const wait = (hostLastFetch.get(host) ?? 0) + spacing - Date.now();
         if (wait > 0) await sleep(wait);
-        fetched = await fetchPage(identity.url as string, fetcher, params.scrapling ?? null, params.now);
+        const scope = verificationScope(governance.source);
+        const origin = new URL(identity.url!).origin;
+        const allowUrl = (url: URL) => !!scope?.enabled && url.origin === origin && withinScope(url, scope, identity.tenantKey);
+        const allowed = (value: string) => {
+          try { return allowUrl(new URL(value)); } catch { return false; }
+        };
+        const fetcher = params.fetcher ?? ((url: string) => safeFetch(url, { restrictOrigin: origin, allowUrl }));
+        const renderer = params.scrapling;
+        const guardedRender = renderer ? (url: string) => {
+          if (!allowed(url)) throw new Error("Rendering outside reviewed scope refused");
+          return renderer(url);
+        } : null;
+        fetched = await fetchPage(identity.url!, fetcher, guardedRender, params.now);
         hostLastFetch.set(host, Date.now());
         hostCount.set(host, (hostCount.get(host) ?? 0) + 1);
         report.fetched++;
         if ([401, 403, 407, 429, 451].includes(fetched.status) || (fetched.body && /bot-check|access denied|login|rate limit/i.test(looksUnusable(fetched.body) ?? ""))) blockedHosts.add(host);
-        // A redirect that leaves the reviewed host is not evidence from that
-        // host: nothing from the foreign page is stored or assessed.
-        const scopeHosts = verificationScope(governance.source)?.hosts ?? [];
-        let finalHost: string | null = null;
-        try {
-          const final = fetched.finalUrl ? new URL(fetched.finalUrl) : null;
-          finalHost = final?.protocol === "https:" ? final.hostname.toLowerCase() : null;
-        } catch { finalHost = null; }
-        const outsideScope = (value: string) => {
-          try {
-            const target = new URL(value);
-            return target.protocol !== "https:" || !scopeHosts.includes(target.hostname.toLowerCase());
-          } catch { return true; }
-        };
-        const leftScope = fetched.redirects?.some((hop) => outsideScope(hop.url) || outsideScope(hop.location));
-        if (fetched.body && (!finalHost || !scopeHosts.includes(finalHost) || leftScope)) {
+        // Also check injected transports and renderer history before any archive write.
+        const leftScope = fetched.redirects?.some(hop => !allowed(hop.url) || !allowed(hop.location));
+        if (fetched.body && (!fetched.finalUrl || !allowed(fetched.finalUrl) || leftScope)) {
           fetched = { ...fetched, body: null };
           assessment = { state: "redirected_away", text: null, pageTitle: null, finalIdentity: resolvePostingIdentity(fetched.finalUrl), requisitionIdsOnPage: [],
-            gates: unknownGates(), reason: `Renderer or redirect left the reviewed host; the foreign page was not stored` };
+            gates: unknownGates(), reason: `Renderer or redirect left the reviewed scope. Page discarded.` };
         } else {
           assessment = assessFetchedPage({ page: fetched, expected: identity });
           // A legacy renderer may return only HTML. Archive its text for
           // investigation; only structured URL metadata can support review.
-          if (fetched.tier === 1 && !fetched.attested && assessment.state === "apply_visible") {
+          if (fetched.tier === 1 && !fetched.attested && ["apply_visible","closed","expired"].includes(assessment.state)) {
             assessment = { ...assessment, state: "ambiguous", gates: unknownGates(),
               reason: "Rendered page has no attested final URL; confirm the requisition and Apply flow manually" };
           }
