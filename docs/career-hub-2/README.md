@@ -78,3 +78,9 @@ The neuroscience guide demonstrates what a person might do in a job. The compari
 |---|---|
 | ![Neuroscience research tasks, projects and employers](images/after-1440-explore-neuro.jpg) | ![Genomics and bioinformatics compared side by side](images/after-1440-explore-compare.jpg) |
 | ![Phone guide organized around the work](images/after-390-explore-neuro.jpg) | ![Phone comparison with labeled selectors and stacked sections](images/after-390-explore-compare.jpg) |
+
+### Regional comparisons
+
+Open `/companies/compare` to compare Zymo Research with Labcorp, or use Compare employers from any of the 13 local profiles. The page works without a recruiting feed. The source explains the employer's work, while the club archive supplies the earlier role and location. The two suggested titles are starting points for independent searches.
+
+[Phone comparison](images/comparison-390.jpg) · [Desktop comparison](images/comparison-1440.jpg)

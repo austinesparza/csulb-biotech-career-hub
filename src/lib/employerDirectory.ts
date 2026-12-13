@@ -1,3 +1,4 @@
+import { PROFILES, type RegionalProfile } from './regionalProfiles';
 import { FIELDS, fieldForFocus } from './fields';
 import archive from '../../data/historical-opportunities.json';
 import { WATCHED_EMPLOYERS } from './recruitingCalendar';
@@ -19,6 +20,7 @@ export type DirectoryCompany = PublicCompany & {
   fields: string[];
   resources: [string, string][];
   sector: string | null;
+  profile?: RegionalProfile;
   rebrand?: {name: string; source: string};
 };
 
@@ -42,6 +44,7 @@ export function buildDirectory(current: PublicCompany[], focuses: PublicFocus[])
     const target: DirectoryCompany = {
       id: 'reference:' + name, name, website: null, location: null, industry_tags: [],
       description: null, open_count: 0, ...live, listed: [], historical_roles: [], fields: [], resources: [],
+      profile: PROFILES.find(p => p.name === name),
       rebrand: rebrands.get(name),
       sector: WATCHED_EMPLOYERS.find(w => w.employer === name)?.category ?? null,
     };

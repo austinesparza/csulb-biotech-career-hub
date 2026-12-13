@@ -53,3 +53,9 @@ Reuse [field cards](../../src/components/field-cards.tsx), the manual [science i
 - A new employer name requires a source. Add the documented change to [rebrands](../../src/lib/employerDirectory.ts) to support both search names. Keep the original organization on the archival record. A rebrand alone cannot transfer a listing count or combine two recruiting divisions.
 - Search and page choices appear in the URL. Saved names use the browser key `career-hub-employers-v1`. They are never included in the shared link. A name that drops out of every public source stays in local storage but will not appear until that exact name returns. Removing the last saved name clears the key when storage is available. Reset clears filters and leaves saves intact.
 - Test a new logo in both the card and board layouts. Use a local asset with provenance or the existing text fallback. Check the logo against the employer name, especially after a rebrand.
+
+## Regional comparisons
+
+Edit [regionalProfiles.ts](../../src/lib/regionalProfiles.ts) when a newly archived employer has an attributed Southern California role. Preserve the exact name and archive ID. Use a stable employer page for the work description and a distinct profile ID for the suggested comparison. The question and search titles are editorial suggestions. Never present these as evidence of hiring or accepted degrees.
+
+Use the semester review to open each source in a browser. On this pass, the SCAN fact sheet was available through its indexed text only. Cedars-Sinai required JavaScript for the direct page. Recheck both manually. The public directory and comparison pages link to sources without fetching them at runtime. Run the career exploration tests after updating the archive or changing profile IDs.

@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { companyLogoAsset } from '@/lib/companyLogos';
 import { EmployerLogo } from '@/components/employer-logo';
+import { comparisonLink } from '@/lib/regionalProfiles';
 import { FIELDS, getField } from '@/lib/fields';
 import type { DirectoryCompany } from '@/lib/employerDirectory';
 import { COUNTIES, employerMatches, localHistory } from '@/lib/employerSearch';
@@ -112,7 +113,7 @@ export function CompanyDirectory({companies, currentUnavailable}: {
             {[...COUNTIES.keys()].map(c => <option key={c} value={c}>{c} County ({groups.socal.filter(item => localHistory(item, c).length).length})</option>)}
           </select>
         </label>
-        <p>Locations refer to earlier postings in the club archive. Current roles may be elsewhere.</p>
+        <p>Locations refer to earlier postings. Current roles may be elsewhere. <Link className="journey-link" href="/companies/compare">Compare local employers →</Link></p>
       </div>}
       {temporary ? <p className="directory-note" role="status">Browser storage is unavailable. Saves last only while this page is open.</p>
         : status === 'saved' && <p className="directory-note">Saved in this browser only. A saved employer may disappear from this view if its public record becomes unavailable.</p>}
@@ -132,6 +133,7 @@ export function CompanyDirectory({companies, currentUnavailable}: {
             const logo = companyLogoAsset(company.name);
             const isSaved = saved.has(company.name);
             const term = query.trim().toLowerCase();
+            const suggested = term && company.profile?.search.find(title => title.toLowerCase().includes(term));
             const listed = company.listed.find(r => [r.title, r.location].join(' ').toLowerCase().includes(term)) ?? company.listed[0];
             const past = history.find(r => [r.title, r.location].join(' ').toLowerCase().includes(term)) ?? history[0];
             return (
@@ -157,7 +159,8 @@ export function CompanyDirectory({companies, currentUnavailable}: {
                   <h2 tabIndex={-1} id={'employer-' + index}>{company.name}</h2>
                   {company.rebrand && <p>Now <a className="journey-link" href={company.rebrand.source} target="_blank" rel="noreferrer">{company.rebrand.name} ↗</a></p>}
                   {context && <p>{context}</p>}
-                  {company.description && <p>{company.description}</p>}
+                  {company.profile ? <p>{company.profile.work}</p> : company.description && <p>{company.description}</p>}
+                  {suggested && <p><strong>Suggested search title</strong> · {suggested}</p>}
                   {company.fields.length > 0 && <div className="field-refs">
                     {company.fields.map(id => <Link key={id} href={'/explore/' + id} aria-label={getField(id)?.title + ' career guide'}>{getField(id)?.title} →</Link>)}
                   </div>}
@@ -179,6 +182,10 @@ export function CompanyDirectory({companies, currentUnavailable}: {
                 <div className="directory-actions">
                   {company.open_count > 0 &&
                     <Link className="journey-link" href={'/internships?q=' + encodeURIComponent(company.name)}>{company.open_count} listed role{company.open_count === 1 ? '' : 's'} →</Link>}
+                  {company.profile && <>
+                    <Link href={comparisonLink(company.profile)} aria-label={`Compare employers starting with ${company.name}`}>Compare employers →</Link>
+                    <a href={company.profile.source} target="_blank" rel="noreferrer">{company.profile.sourceLabel} →</a>
+                  </>}
                   {company.website && <a href={company.website} target="_blank" rel="noopener noreferrer nofollow">Employer site →</a>}
                   {company.resources.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noreferrer">{company.resources.length > 1 ? name : 'Explore organization'} →</a>)}
                 </div>

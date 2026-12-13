@@ -1,0 +1,37 @@
+.regional-comparison {padding-block: 26px 68px; color: var(--marine); overflow-wrap: anywhere}
+.regional-comparison h1 {font: 400 var(--headline)/1.06 var(--serif); letter-spacing: -.045em; margin: 18px 0 12px}
+.regional-comparison > p {max-width: 72ch; color: var(--muted); line-height: 1.55}
+.regional-comparison p a, .regional-profile a {color: var(--forest); text-decoration: underline; text-underline-offset: 4px; font-weight: 650}
+.regional-comparison .compare-pick button {min-height: 50px}
+.regional-pair {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px}
+.regional-profile {
+  --accent: var(--sea);
+  --deep: var(--marine);
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--rule);
+  min-width: 0;
+}
+.regional-profile + .regional-profile {--accent: #ffe2a3; --deep: #143f45}
+.regional-profile header {background: var(--deep); color: white; padding: 24px; border-radius: 12px 12px 0 0}
+.regional-profile header p {color: var(--accent); display: flex; align-items: center; gap: 10px; font-size: .95rem; font-weight: 650}
+.regional-profile header span {display: grid; place-items: center; background: var(--accent); color: var(--deep); flex: none; width: 30px; height: 30px; border-radius: 50%}
+.regional-profile h2 {color: white; font: 400 clamp(1.9rem, 3vw, 2.7rem)/1.1 var(--serif); letter-spacing: -.035em; margin-top: 16px}
+.regional-profile section {padding: 20px 24px; line-height: 1.55; border-bottom: 1px solid var(--rule)}
+.regional-profile h3 {color: var(--forest); font: 700 .91rem/1.4 var(--sans); margin-bottom: 9px}
+.regional-profile .regional-example {background: #fbf7ed}
+.regional-profile .regional-example p {font-size: .94rem; color: var(--muted); margin-top: 4px}
+.regional-profile ul {padding-left: 20px; list-style: disc}
+.regional-profile li::marker {color: var(--ochre)}
+.regional-profile a {display: inline-flex; align-items: center; font-size: .95rem; min-height: 44px; justify-self: start}
+.regional-profile > a {margin: 10px 24px}
+@media (max-width: 760px) {
+  .regional-pair {grid-template-columns: minmax(0,1fr); row-gap: 18px}
+  .regional-profile {display: block; grid-row: auto}
+  .regional-profile header, .regional-profile section {padding: 18px}
+  .regional-comparison .compare-pick {margin-block: 18px; gap: 10px}
+  .regional-comparison h1 {font-size: clamp(2.1rem, 8vw, 3rem)}
+}

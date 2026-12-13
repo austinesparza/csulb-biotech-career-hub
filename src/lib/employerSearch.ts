@@ -11,6 +11,7 @@ export function employerMatches(company: DirectoryCompany, query: string, tag: s
     ? locations.split(/[^a-z0-9]+/).some(word => word.startsWith(term))
     : locations.includes(term);
   const keywords = [
+    company.profile?.sector, company.profile?.work, ...(company.profile?.search ?? []),
     company.name, company.rebrand?.name, company.description, company.sector, ...(company.industry_tags ?? []),
     ...company.listed.map(r => r.title),
     ...company.historical_roles.map(r => r.title), ...company.fields.map(id => getField(id)?.title),

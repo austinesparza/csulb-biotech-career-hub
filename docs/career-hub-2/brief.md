@@ -51,3 +51,7 @@ Link discipline labels to the relevant career guide. Keep methods and job functi
 A student who wants to stay near Long Beach should be able to find employers with past roles in Los Angeles County, see a specific title and save the organization for later. Preserve the difference between a historical worksite and where an employer is hiring today. A career field describes a connection to the organization. It does not guarantee the subject of every listed job.
 
 A student should be able to revisit the same directory filters after reading a field guide. Let students keep a shortlist in the current browser without creating an account. If storage is unavailable, explain the limitation before they leave the page.
+
+## Regional employer comparisons
+
+A student interested in genetics should be able to distinguish work at a research tools company from work in a clinical laboratory. Start with Zymo Research and Labcorp. Each organization should have one traceable local example, two suggested job titles and an interview question that helps students investigate the work. Keep these comparisons independent of hiring activity. A source about an organization does not establish the duties or requirements of a specific internship.

@@ -93,3 +93,9 @@ The local production build, lint and 678 unit tests passed. The directory uses o
 2. Choose Southern California and Orange County. Check for Zymo Research and expand the first history. No document overflow appeared at default or doubled root font size. Automated axe checks found no violations in these expanded views with the tested WCAG A/AA tags through 2.2. A full accessibility review would also require assistive technology users.
 3. Two tabs shared saves and removals. With browser storage blocked, the page warned about temporary saves and reloading cleared the selection. The new name Onterris led to Enthalpy Analytical, retaining the name used in the archive.
 4. A short query for NCI originally matched the middle of San Francisco after adding current cities. The corrected test reaches the DCEG internship on both phone and desktop. The fixture contains 13 organizations with historical Southern California sites, including four in Orange County. These figures describe the archive in this test.
+
+## Regional profile checks
+
+The production build and lint passed along with 680 tests. With both public feeds returning errors, Playwright visited all 13 suggested pairings from the directory at 375 CSS pixels. Each showed two organizations and two historical examples without horizontal overflow.
+
+At 320, 390, 768, 1024, 1280 and 1440 pixels, followed the Zymo Research comparison from the Orange County view, changed both employers, selected the same employer twice and recovered using the suggested alternative. The recovered comparison had no document overflow at 200% text size or automated axe violations under the tested WCAG A/AA tags. External source access was assessed separately from the interface. The maintenance guide records the two source checks that need follow-up.

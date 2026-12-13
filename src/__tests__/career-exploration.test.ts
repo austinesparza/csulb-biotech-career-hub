@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import archive from '../../data/historical-opportunities.json';
 import { FIELDS, INTERESTS, getField, fieldForFocus, matchesField, boardFor } from '../lib/fields';
+import { PROFILES, comparisonLink } from '../lib/regionalProfiles';
 import { LANE_LABELS } from '../lib/focusAreas';
 import { buildDirectory, unnamedRoles, type PublicCompany } from '../lib/employerDirectory';
 import { employerMatches, localHistory, readShortlist } from '../lib/employerSearch';
@@ -133,5 +134,35 @@ describe('employer history and availability', () => {
     const directory = buildDirectory(many, []);
     expect(directory.filter(c => employerMatches(c, 'INSTITUTION 229', '', ''))).toHaveLength(1);
     expect(directory.filter(c => c.open_count > 0)).toHaveLength(230);
+  });
+});
+
+describe('Southern California employer comparisons', () => {
+  const local = buildDirectory([], []).filter(c => localHistory(c).length);
+
+  it('anchors each profile to a local role from the same employer without creating listings', () => {
+    expect(PROFILES.map(p => p.name).sort()).toEqual(local.map(c => c.name).sort());
+    for (const company of local) {
+      expect(company.open_count).toBe(0);
+      expect(company.listed).toEqual([]);
+      const profile = company.profile!;
+      expect(localHistory(company).some(r => r.id === profile.archiveId)).toBe(true);
+      expect(new URL(profile.source).protocol).toBe('https:');
+      expect(profile.sourceLabel).toBeTruthy();
+      for (const title of profile.search) expect(employerMatches(company, title, '', '')).toBe(true);
+    }
+  });
+
+  it('offers a distinct, shareable comparison for each employer', () => {
+    const ids = new Set(PROFILES.map(p => p.id));
+    expect(ids.size).toBe(PROFILES.length);
+    for (const profile of PROFILES) {
+      const link = new URL(comparisonLink(profile), 'https://example.org');
+      expect(link.pathname).toBe('/companies/compare');
+      expect(link.searchParams.get('first')).toBe(profile.id);
+      expect(link.searchParams.get('second')).toBe(profile.pair);
+      expect(profile.pair).not.toBe(profile.id);
+      expect(ids.has(profile.pair)).toBe(true);
+    }
   });
 });
