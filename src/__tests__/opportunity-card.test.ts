@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   companyContextLine,
+  disciplineForTag,
   formatOpportunityDate,
   noteLabel,
   opportunityTags,
@@ -47,6 +48,20 @@ function opportunity(overrides: Partial<PublicOpportunity> = {}): PublicOpportun
 }
 
 describe('opportunity card tags', () => {
+  it('links compact labels to the original discipline and excludes methods and superseded fields', () => {
+    const role = opportunity({
+      scientific_lanes: ['Cancer and oncology'], focus_area: 'Genomics and genetics', methods: ['python'],
+    });
+    expect(disciplineForTag(role, 'Oncology')).toBe('Cancer and oncology');
+    expect(disciplineForTag(role, 'Genomics')).toBeUndefined();
+    expect(disciplineForTag(role, 'Python')).toBeUndefined();
+  });
+
+  it('uses the legacy discipline when controlled lanes are blank', () => {
+    const role = opportunity({ scientific_lanes: [' '], focus_area: 'Genomics and genetics' });
+    expect(disciplineForTag(role, opportunityTags(role)[0])).toBe('Genomics and genetics');
+  });
+
   it('prefers controlled scientific lanes over legacy focus-area prose', () => {
     expect(opportunityTags(opportunity({
       focus_area: 'Laboratory automation and scientific software; Biological data science and ML',

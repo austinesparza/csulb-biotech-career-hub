@@ -76,3 +76,11 @@ npm run graphify:update
 ```
 
 [Review the hosted checks](https://github.com/austinesparza/csulb-biotech-career-hub/pull/137/checks) on the current commit. The [Vercel preview](https://csulb-biotech-career-hub-git-design-c-5ceaf3-csulb-biotech-club.vercel.app/) requires sign-in. Its protected content could not be inspected here. Browser results and images are from the local build. The preview may still reflect a different migration state. This change did not reverify every employer listing or perform authenticated officer writes. Confirm those decisions through the lifecycle review before release.
+
+## Board follow-up, December 12
+
+The updated production build passed lint and 674 tests. In the same isolated 11-role simulation the first role title began at 551 CSS pixels on a 390-pixel phone. Compare the [previous phone capture](https://github.com/austinesparza/csulb-biotech-career-hub/blob/bd785103396c8dac8e2d05f26376ea1ae71d5326/docs/career-hub-2/images/after-390-internships.jpg) with the [updated board](images/after-390-internships.jpg).
+
+To reproduce, choose Undergraduate, expand Filters & sort on a phone, select paid roles and search Ginkgo. Expect three results. Start over, select Graduate and neuroscience, then sort by deadline. Expect one ORISE role. Follow the neuroscience label, return with Back, choose All and remove the deadline chip. The discipline should remain selected. Search for a nonsense string, then clear filters to restore 11 records. These checks passed at 390 and 1440 pixels, along with the zero, unavailable, incomplete and large fixture scenarios. Only the outgoing employer URL was checked in this pass.
+
+At widths 320, 390, 720, 768, 1024 and 1440, keyboard selection of Graduate and Clear filters restored the original count. At phone widths Space expanded the filter controls and Tab reached Discipline. With the first role disclosure expanded, axe reported no violations under the WCAG A/AA tags tested through 2.2. Doubling the root font size produced no document-level horizontal overflow. These checks do not cover every browser or assistive technology.

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { fieldForFocus } from '@/lib/fields';
-import { FOCUS_AREAS } from '@/lib/focusAreas';
+import { BoardSearch } from './board-search';
 import { sanitizeSearchTerm } from '@/lib/normalize';
 import {
   normalizeOpportunityAudienceFilter,
@@ -90,56 +90,25 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="site-wrap jobs">
-      <header className="journey-head">
+      <header className="jobs-cover">
         <div>
           <p className="kicker">Opportunity board</p>
           <h1>Biotech opportunities</h1>
           <p>Check eligibility and availability with each employer.</p>
         </div>
-        <Link href="/calendar" className="journey-link">Application calendar →</Link>
+        <Link href="/calendar" className="jobs-calendar">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 2v6m10-6v6M3 11h18M7 15h3m3 0h3" />
+          </svg>
+          Application calendar <span aria-hidden="true">→</span>
+        </Link>
       </header>
 
       <section className="board-shell" aria-labelledby="board-title">
         <h2 className="sr-only" id="board-title">Opportunity board</h2>
 
-        <form key={JSON.stringify([q,focus,loc,sort,paid])} className="filters" id="opportunity-filters" action="/internships#results" method="get">
-          <label className="filter-field filter-search">
-            <span>Search</span>
-            <input name="q" defaultValue={q ?? ''} placeholder="Employer, role or method" maxLength={80} />
-          </label>
-          <label className="filter-field">
-            <span>Discipline</span>
-            <select name="focus" defaultValue={focus ?? ''}>
-              <option value="">All disciplines</option>
-              {focus && !FOCUS_AREAS.includes(focus) && <option value={focus}>{focus}</option>}
-              {FOCUS_AREAS.map((f) => <option key={f} value={f}>{f}</option>)}
-            </select>
-          </label>
-          <label className="filter-field">
-            <span>Location</span>
-            <input name="loc" defaultValue={loc ?? ''} placeholder="City or remote" maxLength={40} />
-          </label>
-          <label className="filter-field">
-            <span>Sort</span>
-            <select name="sort" defaultValue={sort ?? ''}>
-              <option value="">Best match</option>
-              <option value="deadline">Deadline</option>
-              <option value="newest">Newest</option>
-              <option value="company">Company A to Z</option>
-            </select>
-          </label>
-          <button className="primary-button">Search</button>
-          <label className="filter-field paid-filter">
-            <input name="paid" type="checkbox" value="paid" defaultChecked={!!paid} />
-            <span>Paid or stipend only</span>
-          </label>
-          <Link href="/internships" className="clear-search">Clear filters</Link>
-        </form>
-        <div className="search-context">
-          {field ? <Link href={'/explore/' + field.id}>{field.title} career guide →</Link>
-            : <Link href="/explore">Find a field by skill →</Link>}
-          <Link href="/submit">Submit a role</Link>
-        </div>
+        <BoardSearch key={JSON.stringify([q, focus, loc, sort, paid])}
+          values={{ q, focus, loc, sort, paid }} />
         <div id="results" tabIndex={-1}>
           {opportunities.length >= 200 && <p className="guide-note">Showing the first 200 search results. Narrow your search before filtering by student level.</p>}
 
@@ -159,11 +128,15 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
               key={JSON.stringify([q, focus, loc, sort, paid, audience])}
               opportunities={opportunities}
               sorted={!!sort}
-              initialAudience={audience}
               referenceTime={new Date().toISOString()}
             />
           )}
           <a className="journey-link" href="#opportunity-filters">Back to filters ↑</a>
+        </div>
+        <div className="search-context">
+          {field ? <Link href={'/explore/' + field.id}>{field.title} career guide →</Link>
+            : <Link href="/explore">Find a field by skill →</Link>}
+          <Link href="/submit">Submit a role</Link>
         </div>
       </section>
     </div>

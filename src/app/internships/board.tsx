@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { EmployerLogo } from '@/components/employer-logo';
 import { fieldForFocus } from '@/lib/fields';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,6 +13,7 @@ import {
   formatOpportunityDate,
   noteLabel,
   opportunityTags,
+  disciplineForTag,
   postingLinkLabel,
   relatedPostingIds,
   sourceEvidenceLabel,
@@ -20,7 +22,7 @@ import {
 import {
   opportunityAudienceLabel,
   opportunityMatchesAudience,
-  type OpportunityAudienceFilter,
+  normalizeOpportunityAudienceFilter,
 } from '@/lib/opportunityAudience';
 import type { PublicOpportunity } from '@/lib/types';
 
@@ -78,13 +80,13 @@ function payLabel(value: PublicOpportunity['paid_status']): string {
   return value[0].toUpperCase() + value.slice(1);
 }
 
-export function Board({ opportunities, sorted, initialAudience, referenceTime }: {
+export function Board({ opportunities, sorted, referenceTime }: {
   opportunities: PublicOpportunity[];
   sorted: boolean;
-  initialAudience?: OpportunityAudienceFilter;
   referenceTime: string;
 }) {
-  const [audience, setAudience] = useState<OpportunityAudienceFilter | undefined>(initialAudience);
+  const params = useSearchParams();
+  const audience = normalizeOpportunityAudienceFilter(params.get('audience') ?? undefined);
   const [prefs, setPrefs] = useState<Prefs>(EMPTY_PREFS);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -155,7 +157,6 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
               key={label}
               aria-pressed={audience === value}
               onClick={() => {
-                setAudience(value);
                 const url = new URL(window.location.href);
                 if (value) url.searchParams.set('audience', value);
                 else url.searchParams.delete('audience');
@@ -173,7 +174,7 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
       </div>
 
       <details className="preference-panel">
-        <summary>Search preferences <span>saved on this device</span></summary>
+        <summary>Ranking preferences <span>{active ? 'active on this device' : 'optional'}</span></summary>
         <div className="preference-content">
           {focuses.length > 0 && (
             <div>
@@ -260,7 +261,13 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
         )}
         {tags.length > 0 && (
           <div className="record-tags" aria-label="Disciplines and methods">
-            {tags.map((tag) => <span key={tag}>{tag}</span>)}
+            {tags.map((tag) => {
+              const lane = disciplineForTag(o, tag);
+              const field = lane && fieldForFocus(lane);
+              return field
+                ? <Link key={tag} href={`/explore/${field.id}`} aria-label={`${tag} career guide`}>{tag} <span aria-hidden="true">→</span></Link>
+                : <span key={tag}>{tag}</span>;
+            })}
           </div>
         )}
         <div className="record-meta">
@@ -270,12 +277,6 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
         {needsConfirmation(o, referenceTime) && (
           <p className="record-variant-note check-level">Check availability with the employer.{checked && <> Last check {checked}.</>}</p>
         )}
-        <div className="record-actions">
-          {o.posting_url
-            ? <a className="primary-button" href={o.posting_url} target="_blank" rel="noopener noreferrer nofollow">{postingLinkLabel(o)}</a>
-            : <span className="record-verified">Ask a club officer for the source.</span>}
-          {bonus.pts > 0 && <span className="preference-match" title={bonus.why.join(', ')}>Matches your saved preferences</span>}
-        </div>
       </div>
       <dl className="record-summary">
         <div>
@@ -291,8 +292,14 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
           <dd>{payLabel(o.paid_status)}</dd>
         </div>
       </dl>
+      <div className="record-actions">
+        {o.posting_url
+          ? <a className="primary-button" aria-label={`${postingLinkLabel(o)} for ${o.title} at ${o.company_name} (new tab)`} href={o.posting_url} target="_blank" rel="noopener noreferrer nofollow">{postingLinkLabel(o)}</a>
+          : <span className="record-verified">Ask a club officer for the source.</span>}
+        {bonus.pts > 0 && <span className="preference-match" title={bonus.why.join(', ')}>Matches your saved preferences</span>}
+      </div>
       <details className="record-details">
-        <summary>Eligibility, source, and role notes</summary>
+        <summary>Eligibility and source details</summary>
         <div className="record-details-grid">
           <section>
             <h4>Eligibility details</h4>

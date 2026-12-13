@@ -39,3 +39,9 @@ These weights guide tradeoffs. Accessibility and accurate publication are requir
 ## Technical boundaries
 
 Use Next.js, public Supabase views and the existing officer approval rules. Work in a separate branch based on PR #136. Keep the ingestion process, authentication, historical evidence, analytics exclusions and private officer records intact. Use only public or synthetic records for local evaluation. No production changes or merge without approval. Document any dependency updates separately. Future work should be justified by observed student needs.
+
+## Opportunity board follow-up
+
+At 390 × 844 CSS pixels, show the first role title without scrolling on the default board when listings are available. Keep search and level selection visible. Group secondary controls under Filters & sort on phones and show applied choices individually. Students should be able to remove a sort without losing their search or level.
+
+Link discipline labels to the relevant career guide. Keep methods and job functions as plain text when no discipline supports the link. Verify the return trip with browser Back. Keep eligibility, deadline uncertainty and pay next to the employer link. Preserve the source details disclosure and the option to visit the application calendar.
