@@ -92,7 +92,7 @@ export const PROFILES: RegionalProfile[] = [
     work: 'SCAN offers Medicare Advantage plans. A health plan analyst might study whether members in different communities have similar access to care.',
     search: ['Healthcare data analyst', 'Health plan operations analyst'],
     ask: 'How do you distinguish an access problem from a gap in the available data?',
-    source: 'https://www.scanhealthplan.com/-/media/scan/images/employer-groups/employer-group-retirees-page/b9261_presskit_factsheet_update_aug2024_final_print.pdf#page=1', sourceLabel: 'SCAN fact sheet (PDF)',
+    source: 'https://www.scanhealthplan.com/en/about-scan/careers', sourceLabel: 'Careers at SCAN',
   },
   {
     id: 'terasaki', name: 'Terasaki Institute', sector: 'Biomedical engineering',
