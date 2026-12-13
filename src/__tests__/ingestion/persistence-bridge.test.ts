@@ -1392,3 +1392,49 @@ describe('ingestion persistence bridge', () => {
     expect(tasksAfter).toBe(1);
   });
 });
+
+it('replays an employer feed through private review without reopening a rejection', async () => {
+  const { fetchGreenhouseJobs } = await import('../../lib/ingestion/connectors/greenhouse');
+  const { readFileSync } = await import('node:fs');
+  const boardToken = 'ginkgobioworks';
+  const rows = JSON.parse(readFileSync('docs/pipeline-2026-12/boards.json','utf8'));
+  const {id,title,absolute_url,location} = rows.find((r:{id:number}) => r.id === 5033167007);
+  const body = process.env.LOCAL_GREENHOUSE_FIXTURE
+    ? readFileSync(process.env.LOCAL_GREENHOUSE_FIXTURE,'utf8')
+    : JSON.stringify({jobs:[{id,title,absolute_url,location}],meta:{total:1}});
+  const fetchResult = await fetchGreenhouseJobs({boardToken, employerName:'Ginkgo Bioworks',
+    fetchFn:async () => new Response(body,{headers:{'content-type':'application/json'}})});
+  expect(fetchResult.ok).toBe(true);
+  const repo = new FakeRepository();
+  const run = (fetchRunId:string) => persistFetchResult({repository:repo,fetchRunId,expectedJobSourceId:'source-1',fetchResult});
+  await run('run-1');
+  expect(repo.payloads.length).toBeGreaterThan(0);
+  expect(repo.versions.length).toBeGreaterThan(0);
+  expect(repo.tasks.some(t => t.task_type === 'source_new')).toBe(true);
+  const opp = repo.opportunities.find(o => o.title === title)!;
+  expect(opp).toMatchObject({review_status:'pending',public_safe:false});
+  const counts = [repo.postings.length,repo.versions.length,repo.opportunities.length,repo.tasks.length];
+  if (process.env.LOCAL_GREENHOUSE_FIXTURE) {
+    expect(repo.postings).toHaveLength(16);
+    process.stdout.write('Live replay counts ' + counts.join(',') + '\n');
+  }
+  const { decideVerification } = await import('../../lib/pipeline/posting-verification');
+  const decision = decideVerification({
+    lead:{url:absolute_url,title,employer:'Ginkgo Bioworks'},assessment:null,
+    existing:repo.postings.map(p=>({table:'source_postings',id:p.id,url:p.canonical_url,title:null,employer:null})),
+    retrievedAt:'2026-12-12T12:00:00Z',
+  });
+  expect(decision.outcome).toBe('duplicate_existing');
+  opp.review_status = 'rejected';
+  repo.fetchRuns.push({...repo.fetchRuns[0],id:'run-2',status:'running',finished_at:null});
+  await run('run-2');
+  expect(repo.opportunities.find(o => o.title === title)).toMatchObject({review_status:'rejected',public_safe:false});
+  expect([repo.postings.length,repo.versions.length,repo.opportunities.length,repo.tasks.length]).toEqual(counts);
+});
+
+it('does not treat static prose or an expense allowance as open or paid evidence', async()=>{
+  const {deriveOpportunityEnrichment} = await import('../../lib/ingestion/persistence/opportunity-bridge');
+  expect(deriveOpportunityEnrichment(posting({sourceKind:'static_html',
+    descriptionText:'Travel expenses up to $500. Apply now for future consideration.'})))
+    .toMatchObject({paidStatus:'unknown',sourceCheckResult:'unknown'});
+});

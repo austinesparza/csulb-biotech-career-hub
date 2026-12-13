@@ -242,9 +242,11 @@ export async function fetchPublicApiJobs(params: {
   }
 
   let requestUrl: string;
+  let endpoint: URL;
   try {
     requestUrl = params.source.api_endpoint?.trim()
       || getConnector(params.source.source_kind).listUrl(identifier!);
+    endpoint = new URL(requestUrl);
   } catch (error) {
     return failure({ requestUrl: '', fetchedAt, message: error instanceof Error ? error.message : String(error) });
   }
@@ -261,9 +263,16 @@ export async function fetchPublicApiJobs(params: {
   }
   fetcher ??= (url, options) => safeFetch(url, options);
 
+  const get = async (url: string) => {
+    const first = await fetcher(url, { etag: null, lastModified: null });
+    // Retry only transient gateway failures once. Refusals end the run.
+    if (![502,503,504].includes(first.status)) return first;
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    return fetcher(url, { etag: null, lastModified: null });
+  };
   let response: SafeFetchResponse;
   try {
-    response = await fetcher(requestUrl, { etag: null, lastModified: null });
+    response = await get(requestUrl);
   } catch (error) {
     return failure({
       requestUrl, fetchedAt, errorClass: 'network', code: 'server_error',
@@ -282,9 +291,49 @@ export async function fetchPublicApiJobs(params: {
     });
   }
 
+  // The connector normally asks for all Lever rows. When an officer sets
+  // an explicit page size, walk the offset pages without following remote URLs.
+
+  const size = Number(endpoint.searchParams.get("limit"));
+  const pages: string[] = [response.body];
   let parsed: ConnectorResult;
   try {
-    parsed = getConnector(params.source.source_kind).parse(response.body, {
+    let input = response.body;
+    if (params.source.source_kind === 'lever' && endpoint.searchParams.has("limit")) {
+      if (!Number.isSafeInteger(size) || size < 1 || size > 1000 || Number(endpoint.searchParams.get("skip")) !== 0) {
+        throw new Error("Lever pagination requires limit 1..1000 and initial skip 0");
+      }
+      const all: unknown[] = [];
+      const seen = new Set<string>();
+      let bytes = 0;
+      for (;;) {
+        const raw = pages[pages.length - 1];
+        bytes += Buffer.byteLength(raw);
+        const rows = JSON.parse(raw);
+        if (!Array.isArray(rows) || rows.length > size || bytes > 8_000_000) throw new Error("Incomplete or oversized Lever result");
+        for (const row of rows) {
+          if (!row?.id || seen.has(row.id)) throw new Error("Missing or repeated Lever ID during pagination");
+          seen.add(row.id);
+          all.push(row);
+        }
+        if (rows.length < size) break;
+        if (pages.length >= 10) throw new Error("Lever pagination budget exhausted");
+        endpoint.searchParams.set("skip", String(all.length));
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const next = await get(endpoint.toString());
+        if (!("body" in next) || next.status !== 200) {
+          return failure({requestUrl, fetchedAt, code:'server_error',errorClass:'network',
+            httpStatus:next.status,message:'Lever continuation unavailable',rawResponseText:JSON.stringify(pages)});
+        }
+        pages.push(next.body);
+      }
+      input = JSON.stringify(all);
+    }
+    if (params.source.source_kind === 'usajobs') {
+      const results = JSON.parse(input)?.SearchResult;
+      if (Number(results?.SearchResultCountAll) > results?.SearchResultItems?.length) throw new Error("USAJOBS results truncated. Narrow the query.");
+    }
+    parsed = getConnector(params.source.source_kind).parse(input, {
       employer: params.source.source_name,
       identifier: identifier ?? requestUrl,
     });
@@ -292,25 +341,25 @@ export async function fetchPublicApiJobs(params: {
     return failure({
       requestUrl, fetchedAt, code: 'invalid_shape', errorClass: 'schema',
       message: `API response parser failed: ${error instanceof Error ? error.message : String(error)}`,
-      httpStatus: response.status, rawResponseText: response.body,
+      httpStatus: response.status, rawResponseText: pages.length === 1 ? response.body : JSON.stringify(pages),
     });
   }
   if (parsed.postings.length === 0 && parsed.warnings.length > 0) {
     return failure({
       requestUrl, fetchedAt, code: 'invalid_shape',
-      message: parsed.warnings[0], httpStatus: response.status, rawResponseText: response.body,
+      message: parsed.warnings[0], httpStatus: response.status, rawResponseText: pages.length === 1 ? response.body : JSON.stringify(pages),
     });
   }
   return normalizePublicApiPostings({
     source: params.source,
     postings: parsed.postings,
     warnings: parsed.warnings,
-    rawResponseText: response.body,
+    rawResponseText: pages.length === 1 ? response.body : JSON.stringify(pages),
     requestUrl,
     finalUrl: response.finalUrl,
     httpStatus: response.status,
-    etag: response.etag,
-    lastModified: response.lastModified,
+    etag: pages.length === 1 ? response.etag : null,
+    lastModified: pages.length === 1 ? response.lastModified : null,
     fetchedAt,
   });
 }

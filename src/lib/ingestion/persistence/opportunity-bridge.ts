@@ -97,7 +97,7 @@ function inferPaidStatus(text: string | null): PaidStatus {
   if (!text) return 'unknown';
   if (/\bunpaid\b/i.test(text)) return 'unpaid';
   if (/\bstipend(?:ed)?\b/i.test(text)) return 'stipend';
-  if (/\bpaid (?:internship|co-op|position|opportunity)\b|\b(?:hourly|salary|pay|compensation) (?:rate|range)\b|\$\s?\d/i.test(text)) return 'paid';
+  if (/\bpaid (?:internship|co-op|position|opportunity)\b|\b(?:hourly|salary|pay|compensation) (?:rate|range)\b|\b(?:pay|salary|wage|compensation)\b[^.\n]{0,48}\$\s?\d|\$\s?[\d,.]+(?:\s*(?:-|–|to)\s*\$?[\d,.]+)?\s*(?:per\s+|\/)(?:hr|hour|week|month|year)\b/i.test(text)) return 'paid';
   return 'unknown';
 }
 
@@ -166,7 +166,7 @@ export function deriveOpportunityEnrichment(posting: NormalizedSourcePosting) {
     workAuthorization,
     applicationOpenedAt: posting.postedAt,
     lastCheckedAt: posting.fetchedAt,
-    sourceCheckResult: deadlinePassed ? 'closed' as const : 'open' as const,
+    sourceCheckResult: deadlinePassed ? 'closed' as const : posting.sourceKind === 'static_html' ? 'unknown' as const : 'open' as const,
     discoveryRoute: 'official_feed' as const,
   };
 }

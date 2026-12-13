@@ -12,6 +12,11 @@ const ok = (name: string, condition: boolean, detail = "") => {
 
 const taxonomy = loadTaxonomy();
 const plans = buildLaneSearchPlans(taxonomy, 2027);
+const rotation = [0,1,2].map(i=>buildLaneSearchPlans(taxonomy,2027,i));
+ok("three passes reach nine ATS hosts with three queries per visit", plans.every((_,i)=>{
+  const visits=rotation.map(r=>r[i].queries.filter(q=>q.route==="official_feed"));
+  return visits.every(v=>v.length===3) && new Set(visits.flat().map(q=>q.query.split(" ")[0])).size===9;
+}));
 ok("every taxonomy lane gets a plan", plans.length === taxonomy.lanes.length, `${plans.length}/${taxonomy.lanes.length}`);
 ok("every lane searches official ATS pages, one host per query", plans.every((plan) => (
   plan.queries.some((query) => query.query.includes("site:myworkdayjobs.com"))

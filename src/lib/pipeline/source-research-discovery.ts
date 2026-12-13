@@ -80,7 +80,9 @@ export function postingRequisitionId(rawUrl: string): string | null {
 function sameRequisitionUrl(candidateUrl: string, existingUrl: string | null): boolean {
   if (!existingUrl) return false;
   const candidateKey = resolvePostingIdentity(candidateUrl).identityKey;
-  if (candidateKey && candidateKey === resolvePostingIdentity(existingUrl).identityKey) return true;
+  const existingKey = resolvePostingIdentity(existingUrl).identityKey;
+  if (candidateKey && existingKey) return candidateKey === existingKey;
+  if (!postingRequisitionId(candidateUrl)) return false;
   if (postingRequisitionId(candidateUrl) !== postingRequisitionId(existingUrl)) return false;
   const candidate = new URL(candidateUrl);
   const existing = new URL(existingUrl);

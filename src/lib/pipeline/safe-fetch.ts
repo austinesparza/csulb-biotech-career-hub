@@ -119,6 +119,7 @@ interface InternalFetchOptions {
   /** Prevents credentials from following a redirect outside one origin/path. */
   restrictOrigin?: string;
   restrictPath?: string;
+  allowUrl?: (url: URL) => boolean;
 }
 
 /**
@@ -127,7 +128,7 @@ interface InternalFetchOptions {
  */
 export async function safeFetch(
   raw: string,
-  opts: { etag?: string | null; lastModified?: string | null; userAgent?: string; restrictOrigin?: string } = {},
+  opts: { etag?: string | null; lastModified?: string | null; userAgent?: string; restrictOrigin?: string; allowUrl?: (url: URL) => boolean } = {},
 ): Promise<SafeFetchResponse> {
   return safeFetchInternal(raw, opts);
 }
@@ -140,6 +141,9 @@ async function safeFetchInternal(raw: string, opts: InternalFetchOptions): Promi
   const redirects: RedirectHop[] = [];
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (opts.allowUrl && !opts.allowUrl(new URL(current))) {
+      throw new BlockedUrlError("URL outside reviewed source scope", current);
+    }
     const url = await assertSafePublicUrl(current);
     if (
       (opts.restrictOrigin && url.origin.toLowerCase() !== opts.restrictOrigin) ||

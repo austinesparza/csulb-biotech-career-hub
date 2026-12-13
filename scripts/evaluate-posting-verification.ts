@@ -15,6 +15,10 @@ function arm(summary: ArmSummary) {
     reachedOfficerReview: summary.reachedReview,
     evidenceBackedDecisions: pct(summary.resolvedDecisions, summary.withOfficialUrl),
     falseOpenClaims: summary.falseOpen,
+    closureRecall: pct(summary.closure.correct, summary.closure.knownClosed),
+    closureNegativeCoverage: pct(summary.closure.evaluatedNonClosed, summary.closure.readableNonClosed),
+    falseClosureRate: pct(summary.closure.false, summary.closure.evaluatedNonClosed),
+    unsupportedClosures: summary.closure.unsupported,
     medianRotationDaysToFirstSearch: summary.medianCycleDays,
     failuresByCause: summary.causes,
   };

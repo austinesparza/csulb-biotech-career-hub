@@ -260,7 +260,7 @@ export function fixtureHtml(row: EvalCase): { status: number; body: string } | n
     return { status: 200, body: '<html><head><title>Workday</title><script src="/wday/cxs/app.js"></script></head><body><div id="root"></div><noscript>Please enable JavaScript to view this page.</noscript></body></html>' };
   }
   const paragraphs = (row.page.paragraphs ?? []).map((text) => (text === "Apply now"
-    ? '<a class="apply-button" href="/apply">Apply now</a>'
+    ? '<a class="apply-button" href="#application">Apply now</a><form id="application"></form>'
     : `<p>${text.replace(/&/g, "&amp;")}</p>`)).join("");
   const reqLine = row.expected.requisitionId ? `<p>Requisition ID: ${row.expected.requisitionId}</p>` : "";
   return {
@@ -315,6 +315,7 @@ export type FailureCause =
   | "query_constraints_unsatisfiable"
   | "no_employer_requisition_known"
   | "candidate_url_rejected"
+  | "closure_identity_unresolved"
   | "requisition_misparsed"
   | "attribution_needs_page_evidence"
   | "attribution_mismatch"
@@ -444,7 +445,8 @@ export function replayRow(row: EvalCase, arm: "before" | "after", governance: "a
     unresolved_governance: "no_governed_source",
     unresolved_page: assessment?.state === "script_only" ? "script_only_page" : "no_governed_source",
     unresolved_attribution: "attribution_needs_page_evidence",
-    unresolved_conflict: "requisition_misparsed",
+    unresolved_conflict: assessment?.state === "closed" || assessment?.state === "expired"
+      ? "closure_identity_unresolved" : "requisition_misparsed",
   } as Record<VerificationOutcome, FailureCause>)[decision.outcome];
   return base;
 }
@@ -529,6 +531,7 @@ export interface ArmSummary {
   reachedReview: number;
   resolvedDecisions: number;
   falseOpen: number;
+  closure: { correct: number; knownClosed: number; false: number; readableNonClosed: number; evaluatedNonClosed: number; unsupported: number };
   causes: Record<string, number>;
   medianCycleDays: number | null;
   rows: RowResult[];
@@ -539,6 +542,14 @@ function summarize(arm: string, rows: RowResult[]): ArmSummary {
   const cycles = identifiable.map((row) => row.bestCycleDays).filter((value): value is number => value !== null).sort((a, b) => a - b);
   const causes: Record<string, number> = {};
   for (const row of rows) causes[row.cause] = (causes[row.cause] ?? 0) + 1;
+  // Only readable, non-closed references can serve as negative controls.
+  // Report assertions on unknown inputs separately, never as correct negatives.
+  const decisions = new Map(rows.map(row => [row.id, row.outcome]));
+  const claimed = (row: EvalCase) => decisions.get(row.id) === "closed";
+  const knownClosed = EVAL_CASES.filter(row => row.expected.closed);
+  const negatives = EVAL_CASES.filter(row => !row.expected.closed && row.page.kind === "readable");
+  const assessed = new Set(rows.filter(row => row.pageState && row.pageState !== "not_fetched").map(row => row.id));
+  const evaluated = negatives.filter(row => assessed.has(row.id));
   const withUrl = identifiable.filter((row) => EVAL_CASES.find((item) => item.id === row.id)?.officialUrl);
   return {
     arm,
@@ -553,6 +564,14 @@ function summarize(arm: string, rows: RowResult[]): ArmSummary {
     attributionCorrect: rows.filter((row) => row.attributionCorrect === true).length,
     reachedReview: rows.filter((row) => row.cause === "reached_review").length,
     resolvedDecisions: rows.filter((row) => ["reached_review", "closed_on_employer_page", "gate_excluded", "duplicate_existing", "attribution_mismatch"].includes(row.cause)).length,
+    closure: {
+      correct: knownClosed.filter(claimed).length,
+      knownClosed: knownClosed.length,
+      false: evaluated.filter(claimed).length,
+      evaluatedNonClosed: evaluated.length,
+      readableNonClosed: negatives.length,
+      unsupported: EVAL_CASES.filter(row => !row.expected.closed && (row.page.kind !== "readable" || !assessed.has(row.id)) && claimed(row)).length,
+    },
     falseOpen: rows.filter((row) => row.falseOpen).length,
     causes,
     medianCycleDays: cycles.length ? cycles[Math.floor(cycles.length / 2)] : null,

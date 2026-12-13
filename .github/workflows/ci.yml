@@ -19,6 +19,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run test:pipeline
+      - run: CHECK_BENCH=1 node --conditions=react-server --import tsx scripts/bench-sources.cjs
+      - run: CHECK_BENCH=1 node --conditions=react-server --import tsx scripts/bench-application-controls.cjs
       - run: npm run test:digest
       - run: npm run test:publish-data
       - run: npm run test:schema

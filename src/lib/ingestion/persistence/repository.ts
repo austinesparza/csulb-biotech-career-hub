@@ -312,7 +312,7 @@ export interface IngestionRepository {
     workAuthorization: string | null;
     applicationOpenedAt: string | null;
     lastCheckedAt: string;
-    sourceCheckResult: 'open' | 'closed';
+    sourceCheckResult: 'open' | 'closed' | 'unknown';
     discoveryRoute: 'official_feed';
     relevanceScore: number;
     relevanceReasons: string[];

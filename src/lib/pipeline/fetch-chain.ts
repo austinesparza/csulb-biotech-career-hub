@@ -75,23 +75,22 @@ export interface TierStore {
 
 /**
  * A response can be HTTP 200 and still be useless: a JS shell, a bot-check
- * interstitial, or a login wall. Those must escalate, not be stored as content.
+ * interstitial, or a login wall. Only rendering failures may use fallback tiers.
  */
 export function looksUnusable(body: string): string | null {
   const text = body.trim();
-  if (text.length < 200) return `only ${text.length} characters returned`;
-
   const stripped = text.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  if (stripped.length < 200) return "markup contains almost no readable text (JS-rendered shell)";
-
   const lower = stripped.toLowerCase();
   const blockers: [RegExp, string][] = [
-    [/enable javascript to (view|continue|run)/, "page requires JavaScript"],
-    [/checking your browser|just a moment|verify you are human|are you a robot/, "bot-check interstitial"],
+
+    [/captcha|checking your browser|just a moment|verify you are human|are you a robot/, "bot-check interstitial"],
     [/access denied|request blocked|forbidden|rate limit exceeded/, "access denied or rate limited"],
     [/sign in to continue|please log in to view/, "login wall"],
   ];
   for (const [pattern, label] of blockers) if (pattern.test(lower)) return label;
+  if (/enable javascript to (view|continue|run)/.test(lower)) return "page requires JavaScript";
+  if (text.length < 200) return `only ${text.length} characters returned`;
+  if (stripped.length < 200) return "markup contains almost no readable text (JS-rendered shell)";
   return null;
 }
 
@@ -143,9 +142,11 @@ export function createFetchChain(
             lastOutcome = { status: 304, body: null, etag: condOpts.etag, lastModified: condOpts.lastModified, tier: tier.tier, tierName: tier.name, attempts };
             return { status: 304 as const };
           }
+          if ([401,403,407,429,451].includes(response.status)) throw new Error("Access refused HTTP " + response.status);
           if (response.status >= 400) throw new Error(`HTTP ${response.status}`);
 
           const unusable = looksUnusable(response.body);
+          if (unusable && /bot-check|access denied|login|rate limit/i.test(unusable)) throw new Error("Access refused: " + unusable);
           if (unusable) {
             // 200 but worthless. Escalate rather than storing a JS shell as content.
             attempts.push({ tier: tier.tier, error: unusable });
@@ -166,7 +167,9 @@ export function createFetchChain(
           };
           return { status: response.status, body: response.body, etag: response.etag, lastModified: response.lastModified };
         } catch (error) {
-          attempts.push({ tier: tier.tier, error: error instanceof Error ? error.message : String(error) });
+          const message = error instanceof Error ? error.message : String(error);
+          attempts.push({ tier: tier.tier, error: message });
+          if (/Access refused|HTTP (401|403|407|429|451)|captcha|cloudflare challenge|access denied|rate limit/i.test(message)) break;
         }
       }
 

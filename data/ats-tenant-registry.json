@@ -17,6 +17,7 @@
     }
   },
   "tenants": [
+    { "kind": "smartrecruiters", "host": "jobs.smartrecruiters.com", "site": "abbvie", "employer": "AbbVie", "aliases": ["AbbVie Inc."], "operatingCompanies": [] },
     { "kind": "workday", "host": "gilead.wd1.myworkdayjobs.com", "site": "gileadcareers", "employer": "Gilead Sciences", "aliases": ["Gilead"], "operatingCompanies": ["Kite Pharma", "Kite"] },
     { "kind": "yello", "host": "gilead.yello.co", "site": null, "employer": "Gilead Sciences", "aliases": ["Gilead"], "operatingCompanies": ["Kite Pharma", "Kite"] },
     { "kind": "workday", "host": "roche.wd3.myworkdayjobs.com", "site": "roche-ext", "employer": "Roche", "aliases": ["Roche Diagnostics", "Roche Molecular Systems"], "operatingCompanies": [] },

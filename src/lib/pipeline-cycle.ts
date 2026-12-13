@@ -1,4 +1,5 @@
 import 'server-only';
+import {verificationStage} from './pipeline/stage-status';
 
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -27,12 +28,12 @@ export interface PipelineStageError {
 
 export type DiscoveryCycleResult =
   | { status: 'disabled' }
-  | { status: 'completed'; employers: number; lanes: number; research: number; candidates: number; existingMatches: number; queries: number; results: number; archived: number; errors: number }
+  | { status: 'completed' | 'partial' | 'empty'; employers: number; lanes: number; research: number; candidates: number; existingMatches: number; queries: number; results: number; archived: number; errors: number }
   | { status: 'failed'; error: string };
 
 export type VerificationCycleResult =
   | { status: 'disabled' }
-  | { status: 'completed'; considered: number; fetched: number; recorded: number; reviewTasks: number; outcomes: Record<string, number>; governanceGaps: number; errors: number }
+  | { status: 'completed' | 'partial' | 'empty' | 'blocked' | 'deferred'; deferred: number; skippedRecent: number; considered: number; fetched: number; recorded: number; reviewTasks: number; outcomes: Record<string, number>; governanceGaps: number; errors: number }
   | { status: 'failed'; error: string };
 
 export type ExtractionCycleResult =
@@ -256,7 +257,7 @@ export async function runPipelineCycle(options: RunPipelineCycleOptions): Promis
       });
       const discoveryErrors = [...employerReport.errors, ...laneReport.errors, ...researchReport.errors];
       discovery = {
-        status: 'completed',
+        status: discoveryErrors.length ? 'partial' : employerReport.results + laneReport.results + researchReport.results ? 'completed' : 'empty',
         employers: employerReport.employers,
         lanes: laneReport.lanes,
         research: researchReport.searched,
@@ -291,7 +292,9 @@ export async function runPipelineCycle(options: RunPipelineCycleOptions): Promis
         scrapling: process.env.PIPELINE_SCRAPLING_ENABLED === 'true' ? createScraplingVerificationClient() : null,
       });
       verification = {
-        status: 'completed',
+        status: verificationStage(verificationReport),
+        deferred: verificationReport.deferred,
+        skippedRecent: verificationReport.skippedRecent,
         considered: verificationReport.considered,
         fetched: verificationReport.fetched,
         recorded: verificationReport.recorded,
@@ -300,6 +303,9 @@ export async function runPipelineCycle(options: RunPipelineCycleOptions): Promis
         governanceGaps: Object.keys(verificationReport.governanceGaps).length,
         errors: verificationReport.errors.length,
       };
+      if (verification.status === 'blocked' || verification.status === 'partial' && !verificationReport.errors.length) {
+        errors.push({ stage: 'verification', message: 'Some requisitions lacked source permission or readable evidence. Inspect the outcome counts.' });
+      }
       if (verificationReport.errors.length > 0) {
         errors.push({ stage: 'verification', message: `${verificationReport.errors.length} verification operations reported errors` });
       }
@@ -380,7 +386,8 @@ export async function runPipelineCycle(options: RunPipelineCycleOptions): Promis
     failed,
     recordsSeen: reports.reduce((sum, item) => sum + item.recordsSeen, 0),
     recordsArchived: reports.reduce((sum, item) => sum + item.recordsArchived, 0),
-    reviewTasksCreated: reports.reduce((sum, item) => sum + item.reviewTasksCreated, 0),
+    reviewTasksCreated: reports.reduce((sum, item) => sum + item.reviewTasksCreated, 0)
+      + ('reviewTasks' in verification ? verification.reviewTasks : 0),
     reconciliation,
     discovery,
     verification,
