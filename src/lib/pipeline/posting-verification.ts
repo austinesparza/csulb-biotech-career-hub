@@ -208,7 +208,17 @@ export function decideVerification(input: {
   }
   reasons.push(assessment.reason);
   if (assessment.state === "closed" || assessment.state === "expired") {
-    if (requisition === "conflict") return decision("unresolved_conflict");
+    // A closure or date belongs to the role on the page. A stale URL alone
+    // cannot transfer it to a different role, employer or unidentifiable page.
+    if (requisition === "conflict" || title === "different"
+        || (title === "unknown" && requisition !== "match")) {
+      reasons.push("Closure requires a consistent title or an unambiguous requisition when the title is missing");
+      return decision("unresolved_conflict");
+    }
+    if (employer.status === "needs_page_evidence" || employer.status === "unknown") {
+      reasons.push(employer.reason);
+      return decision("unresolved_attribution");
+    }
     return decision("closed");
   }
   if (assessment.state === "requisition_conflict") return decision("unresolved_conflict");

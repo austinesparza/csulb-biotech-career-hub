@@ -199,6 +199,23 @@ console.log('=== Outcomes ===');
     decideVerification({lead, assessment:missing, existing:[], retrievedAt:AT}).outcome === 'unresolved_page');
   const stopped = assessFetchedPage({page:page(JNJ, 'This position is currently not open for new applications.'), expected:resolvePostingIdentity(JNJ)});
   ok('an explicit employer intake stop is closed', stopped.state === 'closed');
+  const closedDecision = (body: string, item = lead) => decideVerification({
+    lead: item, existing: [], retrievedAt: AT,
+    assessment: assessFetchedPage({page: page(item.url, body), expected: resolvePostingIdentity(item.url)}),
+  }).outcome;
+  const otherTitle = 'Senior Payroll Analyst';
+  ok('a closure on a different job cannot close the requested role',
+    closedDecision(html(otherTitle, ['This position is closed.'], false)) === 'unresolved_conflict');
+  ok('a date on an unrelated job cannot expire the requested role',
+    closedDecision(jnjBody.replaceAll(lead.title, otherTitle).replace('November 3, 2026', 'September 3, 2026')) === 'unresolved_conflict');
+  ok('a matching employer, role and intake stop remain actionable',
+    closedDecision(html(lead.title, ['This position is currently not open for new applications.'], false)) === 'closed');
+  ok('a closed role on an unproven tenant stays unresolved',
+    closedDecision(html(lead.title, ['This position is closed.'], false), {
+      ...lead, url: 'https://job-boards.greenhouse.io/unknownboard/jobs/4728738005',
+    }) === 'unresolved_attribution');
+  ok('a closure with no usable title or matching requisition lacks identity',
+    closedDecision(html('Internship', ['This position is closed.'], false)) === 'unresolved_conflict');
   const candidate = decideVerification({ lead, assessment, existing: [], retrievedAt: AT });
   ok('a distinct, attributed, apply-visible requisition is a review candidate', candidate.outcome === 'review_candidate', candidate.reasons);
   ok('identity comparison records requisition, location and cycle agreement',

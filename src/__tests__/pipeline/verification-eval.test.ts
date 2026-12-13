@@ -14,6 +14,11 @@ function ok(name: string, assertion: boolean, detail: unknown = ''): void {
 const result = runEvaluation();
 const { before, afterAllTenants: after, afterProduction: production } = result;
 ok('no arm ever labels a closed, script-only or indexed-only role as apply-visible', before.falseOpen + after.falseOpen + production.falseOpen === 0);
+ok('no false or unsupported closure decisions on the reference set',
+  [before, after, production].every(arm => arm.closure.false === 0 && arm.closure.unsupported === 0));
+ok('known closure and negative controls are both represented and identifiable closures are detected',
+  after.closure.evaluatedNonClosed > 0 && after.closure.knownClosed === 7 && after.closure.correct === 7);
+ok('unfetched pages never count as successful negative checks', production.closure.evaluatedNonClosed === 0);
 ok('distinct requisitions are never merged', result.duplicates.wrongMerges.length === 0, result.duplicates.wrongMerges);
 ok('same-requisition variants are merged', result.duplicates.missedMerges.length === 0, result.duplicates.missedMerges);
 ok('known approved records are detected as existing before any fetch', result.duplicates.existingDetected === result.duplicates.existingExpected);
