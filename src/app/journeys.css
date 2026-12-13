@@ -316,3 +316,12 @@ html {scroll-padding-top: 16px}
     .jobs .record-aside, .jobs .record-main, .timing .watchlist {min-width: 0}
   }
 }
+
+.review-notice {
+  background: #edf4ed;
+  color: #244d40;
+  border-bottom: 1px solid #ceded5;
+  padding: .6rem 0;
+  font-size: .875rem;
+  line-height: 1.45;
+}

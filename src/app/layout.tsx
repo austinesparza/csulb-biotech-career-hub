@@ -1,3 +1,4 @@
+import { rehearsalEnabled } from '@/lib/previewReview';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
@@ -45,6 +46,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <MobileNavigation />
           </div>
         </header>
+        {rehearsalEnabled() && (
+          <aside className="review-notice" aria-label="Preview data">
+            <div className="site-wrap">
+              <strong>Officer preview</strong> · Testing the proposed closure and deadline from the Dec 12 review. Published records are unchanged.
+            </div>
+          </aside>
+        )}
         <main className="site-main" id="main-content">{children}</main>
         <footer className="site-footer site-footer-compact">
           <div className="site-wrap footer-grid">

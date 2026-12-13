@@ -1,5 +1,6 @@
+import { studentRows } from '@/lib/previewReview';
 import Image from 'next/image';
-import { studentDeadlineNote, activePublicRows } from '@/lib/publicDeadlines';
+import { studentDeadlineNote } from '@/lib/publicDeadlines';
 import Link from 'next/link';
 import { companyLogoAsset } from '@/lib/companyLogos';
 import { createPublicServerClient, publicFeedSignal } from '@/lib/supabase/public-server';
@@ -25,11 +26,11 @@ function FeaturedCompany({ name }: { name: string }) {
 export default async function HomePage() {
   const { data, error } = await createPublicServerClient()
     .from('public_opportunities')
-    .select('id,title,company_name,location,deadline,deadline_text,date_basis,status,last_checked_at,source_check_result')
+    .select('id,title,posting_url,company_name,location,deadline,deadline_text,date_basis,status,last_checked_at,source_check_result')
     .order('first_seen_at', { ascending: false }).limit(16)
     .abortSignal(publicFeedSignal()).retry(false);
   const now = new Date().getTime();
-  const featured = activePublicRows((data ?? []) as PublicOpportunity[], now).slice(0, 4);
+  const featured = studentRows((data ?? []) as PublicOpportunity[], now).slice(0, 4);
 
   return (
     <div className="journal">

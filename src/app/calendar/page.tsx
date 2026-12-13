@@ -1,5 +1,6 @@
+import { studentRows } from '@/lib/previewReview';
 import { needsConfirmation } from '@/lib/opportunityLifecycle';
-import { studentDeadlineNote, activePublicRows, deadlineInstant, compareDeadlines } from '@/lib/publicDeadlines';
+import { studentDeadlineNote, deadlineInstant, compareDeadlines } from '@/lib/publicDeadlines';
 import Link from 'next/link';
 import { createPublicServerClient, publicFeedSignal } from '@/lib/supabase/public-server';
 import type { PublicOpportunity } from '@/lib/types';
@@ -25,7 +26,7 @@ export default async function CalendarPage() {
     .limit(200)
     .abortSignal(publicFeedSignal());
   const now = new Date().getTime();
-  const opportunities = activePublicRows((data ?? []) as PublicOpportunity[], now);
+  const opportunities = studentRows((data ?? []) as PublicOpportunity[], now);
   const dated = opportunities.filter((o) => o.deadline).sort(compareDeadlines);
   const undated = opportunities.filter((o) => !o.deadline);
   const activity = RECRUITING_MONTHS.map((month, monthIndex) => ({

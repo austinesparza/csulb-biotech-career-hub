@@ -7,7 +7,7 @@ import { fieldForFocus } from '@/lib/fields';
 import { useEffect, useMemo, useState } from 'react';
 import { companyLogoAsset } from '@/lib/companyLogos';
 import { compareDeadlines, studentDeadlineNote } from '@/lib/publicDeadlines';
-import { campusDate, needsConfirmation } from '@/lib/opportunityLifecycle';
+import { campusDate, needsConfirmation, sourceSummary } from '@/lib/opportunityLifecycle';
 import { allFocusAreas, canonicalFocus } from '@/lib/focusAreas';
 import {
   companyContextLine,
@@ -242,7 +242,7 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
   const eligibility = o.eligibility || o.eligibility_evidence || 'Confirm the degree and enrollment requirements in the live posting.';
   const tags = opportunityTags(o).slice(0, 2);
   const companyContext = companyContextLine(o);
-  const checked = o.last_checked_at ? formatOpportunityDate(o.last_checked_at) : null;
+  const summary = sourceSummary(o, referenceTime);
 
   return (
     <li className="opportunity-record" id={'role-' + o.id}>
@@ -275,9 +275,9 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
           {o.location && <span>{o.location}</span>}
           {o.start_date_text && <span>{o.start_date_text}</span>}
         </div>
-        {needsConfirmation(o, referenceTime) && (
-          <p className="record-variant-note check-level">Check availability with the employer.{checked && <> Last check {checked}.</>}</p>
-        )}
+        <p className={needsConfirmation(o, referenceTime) ? 'record-variant-note check-level' : 'record-variant-note'}>
+          {summary}
+        </p>
       </div>
       <dl className="record-summary">
         <div>
@@ -311,10 +311,8 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
           </section>
           <section>
             <h4>Source check</h4>
-            <p>{sourceEvidenceLabel(o)}{checked ? ` · Checked ${checked}` : ''}</p>
-            <p>{needsConfirmation(o, referenceTime)
-              ? 'Availability needs confirmation. Check the employer posting.'
-              : 'The posting was open at the last check. Confirm before applying.'}</p>
+            <p>{sourceEvidenceLabel(o)}</p>
+            <p>{summary} Confirm requirements and availability before applying.</p>
           </section>
           <section>
             <h4>Explore this work</h4>

@@ -44,3 +44,20 @@ export function deadlineNote(date: string | null, note: string | null): string |
   if (!date || !note || note.trim() === date) return null;
   return note.startsWith(date + ' ') ? note.slice(11) : note;
 }
+
+// A recorded check describes a past observation. It cannot promise that an
+// employer still accepts applications or that the student qualifies.
+export function sourceSummary(row: Source, now: number): string {
+  const checked = Date.parse(row.last_checked_at ?? '');
+  const date = Number.isFinite(checked) && checked <= now
+    ? new Date(checked).toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles',
+    }) : null;
+  if (!needsConfirmation(row, now)) return `Open when checked on ${date}.`;
+  const detail = date ? ` Last check ${date}.` : '';
+  if (row.source_check_result === 'error' || row.source_check_result === 'missing') {
+    return 'Posting could not be verified. Check the employer site.' + detail;
+  }
+  if (row.source_check_result === 'changed') return 'Posting changed. Review the latest requirements.' + detail;
+  return 'Check availability with the employer.' + detail;
+}

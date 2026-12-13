@@ -1,4 +1,4 @@
-import { activePublicRows } from '@/lib/publicDeadlines';
+import { studentRows } from '@/lib/previewReview';
 import Link from 'next/link';
 import { createPublicServerClient, publicFeedSignal } from '@/lib/supabase/public-server';
 import { buildDirectory, unnamedRoles } from '@/lib/employerDirectory';
@@ -12,11 +12,11 @@ export default async function CompaniesPage() {
   const client = createPublicServerClient();
   const [companies, roles] = await Promise.all([
     client.from('public_companies').select('*').order('name').abortSignal(publicFeedSignal()).retry(false),
-    client.from('public_opportunities').select('company_name,scientific_lanes,title,location,deadline,deadline_text,date_basis').limit(1000)
+    client.from('public_opportunities').select('id,posting_url,status,last_checked_at,source_check_result,company_name,scientific_lanes,title,location,deadline,deadline_text,date_basis').limit(1000)
       .abortSignal(publicFeedSignal()).retry(false),
   ]);
   const incomplete = !!roles.error || roles.data?.length === 1000;
-  const active = activePublicRows(roles.data ?? [], new Date().getTime());
+  const active = studentRows(roles.data ?? [], new Date().getTime());
   // Never subtract by an ambiguous employer name or trust a truncated feed.
   const counts = new Map<string, number>();
   for (const row of active) counts.set(row.company_name, (counts.get(row.company_name) ?? 0) + 1);

@@ -1,4 +1,5 @@
-import { activePublicRows, compareDeadlines } from '@/lib/publicDeadlines';
+import { studentRows } from '@/lib/previewReview';
+import { compareDeadlines } from '@/lib/publicDeadlines';
 import Link from 'next/link';
 import { fieldForFocus } from '@/lib/fields';
 import { BoardSearch } from './board-search';
@@ -72,7 +73,7 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
   const companyRows = (companyResult.data ?? []) as PublicCompanyContext[];
   const companyByName = new Map(companyRows.map((company) => [companyKey(company.name), company]));
   const now = new Date().getTime();
-  const opportunities = activePublicRows((data ?? []) as PublicOpportunityRow[], now).map((opportunity): PublicOpportunity => {
+  const opportunities = studentRows((data ?? []) as PublicOpportunityRow[], now).map((opportunity): PublicOpportunity => {
     const company = companyByName.get(companyKey(opportunity.company_name));
     return {
       ...opportunity,

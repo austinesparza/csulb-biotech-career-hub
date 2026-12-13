@@ -120,3 +120,11 @@ The local production build, lint and 678 unit tests passed. The directory uses o
 The production build and lint passed along with 680 tests. With both public feeds returning errors, Playwright visited all 13 suggested pairings from the directory at 375 CSS pixels. Each showed two organizations and two historical examples without horizontal overflow.
 
 At 320, 390, 768, 1024, 1280 and 1440 pixels, followed the Zymo Research comparison from the Orange County view, changed both employers, selected the same employer twice and recovered using the suggested alternative. The recovered comparison had no document overflow at 200% text size or automated axe violations under the tested WCAG A/AA tags. External source access was assessed separately from the interface. On the signed-in preview, selecting Cedars-Sinai and SCAN returned both profiles. Direct browser checks confirmed the Cedars-Sinai research center and SCAN careers page. The latter replaces a stale PDF.
+
+## Officer preview rehearsal, December 13
+
+Only the design branch on Vercel Preview rehearses two proposals from the [December 12 audit](../audits/2026-12-12-lifecycle.md). An officer notice identifies the rehearsal. The read-only fixture removes one explicitly closed requisition and confirms one existing date. It cannot insert a role, declare an application open or restore a masked date. Source labels show the database's last check in Pacific time. The separate editorial review does not update those timestamps.
+
+The original data returned 11 listings at nine employers and the NCI noon Eastern event on this preview. With the preview switch off in a disposable environment the same input returned 12 at ten employers and no verified dates. Both scenarios passed at 390 and 1440 px. Previously corrected data kept 11 roles, nine employers and one event. [Automated guards](../../src/__tests__/preview-review.test.ts) check changed source URLs, dates, newer checks and environment isolation.
+
+**Before release**, resolve the proposed changes through officer review. Confirm the board, directory and calendar without the fixture. Remove the temporary notice and scenario data after review. Rehearsal is disabled on production and on other branches. Officer exports use only published records.
