@@ -1,0 +1,32 @@
+[
+  {
+    "action": "unpublish",
+    "before": {
+      "id": "3bdb8e70-e31a-4ac8-8933-7649ddf04777",
+      "title": "Spring Co-op Vaccine Production",
+      "company_name": "Boehringer Ingelheim",
+      "posting_url": "https://jobs.boehringer-ingelheim.com/job/Saint-Joseph-Spring-Co-Op-Vaccine-Production-Unit/1440652933/",
+      "status": "open_unverified",
+      "last_checked_at": "2026-11-24 22:03:16.615529+00",
+      "source_check_result": "open",
+      "deadline": null,
+      "deadline_text": null,
+      "date_basis": "unknown"
+    }
+  },
+  {
+    "action": "confirm_existing_date",
+    "before": {
+      "id": "6701d310-9cad-4bea-b15b-67d92a79fee0",
+      "title": "Summer 2027 DCEG Internship Program (NIH SIP)",
+      "company_name": "National Cancer Institute (NCI), Division of Cancer Epidemiology and Genetics",
+      "posting_url": "https://dceg.cancer.gov/fellowship-training/summer-internships",
+      "status": "open_verified",
+      "last_checked_at": "2026-11-24 22:03:16.615529+00",
+      "source_check_result": "open",
+      "deadline": "2027-01-26",
+      "deadline_text": "2027-01-26 12:00 ET",
+      "date_basis": "unknown"
+    }
+  }
+]

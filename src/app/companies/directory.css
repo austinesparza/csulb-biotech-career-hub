@@ -1,0 +1,82 @@
+.company-page .employer-cover {
+  margin-top: 24px;
+  align-items: center;
+  padding: 32px clamp(22px, 3vw, 44px);
+  border-radius: 10px;
+  background: linear-gradient(95deg, #062724 35%, #062724ef 51%, #06272440 100%),
+    var(--marine) url('/brand/discipline-genomics.webp') right center / 62% auto no-repeat;
+  color: white;
+}
+.employer-cover .kicker {color: var(--sea); margin-bottom: 10px}
+.employer-cover h1 {color: white; font-size: clamp(2.25rem, 4vw, 3.8rem)}
+.employer-cover h1 + p {color: #f1f6ef; font-size: 1rem; margin-top: 10px; max-width: 54ch}
+.employer-cover .journey-link {background: var(--sea); color: var(--marine); border-radius: 5px; padding: 12px 19px}
+.company-page .directory-search {margin: 20px 0 16px; grid-template-columns: 1.3fr 1fr 1fr auto}
+.company-page .directory-search button {min-height: 48px; text-decoration: underline; text-underline-offset: 4px}
+.company-page .interest-bar {margin: 0 0 16px; gap: 8px}
+.company-page .interest-bar button {display: flex; align-items: center; gap: 8px; justify-content: center; min-height: 44px; border-radius: 6px; padding: 7px 14px}
+.company-page .interest-bar span {padding: 2px 6px; border-radius: 4px; font-variant-numeric: tabular-nums; background: #5989731c; font-size: .85rem}
+.company-page .interest-bar [aria-pressed=true] span {background: #ffffff26}
+.company-page .interest-bar button:last-child {margin-left: auto}
+.county-panel {display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; background: #e8f1e8; padding: 16px; margin: 12px 0; border-radius: 9px}
+.county-panel label {font-size: .9rem; font-weight: 650; max-width: 100%}
+.county-panel select {display: block; width: 100%; background-color: white; font-size: 1rem; font-weight: 400; margin-top: 6px; border: 1px solid #829488; border-radius: 4px; min-height: 46px; padding: 0 34px 0 10px; text-overflow: ellipsis}
+.county-panel p {flex: 1 1 300px; max-width: 64ch; font-size: .95rem; line-height: 1.5}
+.company-page .finder-count {margin: 14px 0; padding-top: 14px; border-top: 1px solid var(--rule)}
+.company-page .employer-list {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; align-items: start}
+.company-page .employer-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #fff;
+  padding: clamp(18px, 2vw, 28px);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.employer-identity {display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%}
+.employer-identity .company-directory-mark {width: 54px; height: 48px; background: #e9f2eb; border: none; border-radius: 6px; font: 500 1.42rem var(--serif)}
+.employer-identity .company-directory-mark.has-logo {display: flex; width: min(148px, 49%); height: 48px; background-color: transparent}
+.employer-identity .company-directory-mark.has-logo.logo-surface-dark {background: #102d4f}
+.employer-identity .company-directory-mark img {object-position: left center; min-width: 0; max-height: 100%}
+.save-employer {display: inline-flex; justify-content: center; align-items: center; gap: 8px; border: 1px solid var(--rule); color: var(--forest); font-weight: 650; font-size: .9rem; border-radius: 6px; padding: 6px 14px; min-height: 44px}
+.save-employer:hover, .save-employer[aria-pressed=true] {background: #def3e5; border-color: #9ac9ae}
+.company-page .employer-list h2 {font-size: clamp(1.6rem,2.15vw,2.08rem)}
+.company-page .employer-info {width: 100%}
+.company-page .field-refs {gap: 6px}
+.company-page .field-refs a {border-radius: 5px; background: #e7f1eb; color: var(--forest); text-decoration: none; padding: 6px 10px; line-height: 1.4}
+.company-page .field-refs a:hover {text-decoration: underline}
+.employer-list .role-example {display: grid; gap: 3px; background: #f1f7f2; padding: 12px 14px; color: var(--marine); border-left: 3px solid #287d62; font-weight: 620; line-height: 1.4; margin-top: 16px}
+.employer-list .role-example strong {font-size: .84rem; color: var(--forest)}
+.employer-list .role-example span {font-size: .92rem; color: var(--muted); font-weight: 400}
+.employer-list .role-example.past {background: #faf7ef; border-color: #d4a55d}
+.employer-list .role-example.past strong {color: var(--ochre)}
+.company-page .directory-actions {display: flex; flex-wrap: wrap; gap: 6px 20px; width: 100%; border-top: 1px solid var(--rule); padding-top: 12px; text-align: left}
+.company-page .directory-actions:empty {display: none}
+.company-page .directory-actions a {min-height: 42px}
+.company-page .directory-actions a.journey-link {color: white; background: var(--forest); border-radius: 5px; padding: 8px 14px; text-decoration: none}
+.company-page .company-history summary {min-height: 44px}
+@media (max-width: 960px) {
+  .company-page .interest-bar button:last-child {margin-left: 0}
+  .company-page .directory-search {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .company-page .directory-search label:first-child {grid-column: 1 / -1}
+  .company-page .directory-search button {grid-column: 1 / -1; justify-self: start; min-height: 40px}
+}
+@media (max-width: 760px) {
+  .company-page .employer-cover {margin-top: 12px; display: block; padding: 18px; background-size: cover, auto 115%}
+  .employer-cover .kicker {display: none}
+  .company-page .employer-cover h1 {font-size: clamp(1.65rem, 7vw, 2.4rem)}
+  .company-page .employer-cover h1 + p {font-size: .93rem; max-width: 30ch; margin-top: 6px}
+  .employer-cover .journey-link {min-height: 44px; background: transparent; color: var(--sea); padding: 0; margin-bottom: -9px}
+  .company-page .directory-search {gap: 10px; margin-block: 14px}
+  .company-page .directory-search button {grid-area: 1 / 2; justify-self: end; align-self: start; min-height: 24px}
+  .company-page .directory-search label:first-child {grid-area: 1 / 1 / 2 / -1; display: grid; grid-template-columns: minmax(0,1fr) 4rem}
+  .company-page .directory-search label:first-child input {grid-column: 1 / -1}
+  .company-page .interest-bar {gap: 6px}
+  .company-page .interest-bar button {font-size: .86rem; gap: 5px; flex: 1 0 auto; max-width: 100%; padding: 6px 9px}
+  .company-page .employer-list {grid-template-columns: minmax(0, 1fr); gap: 12px}
+}
+@media (max-width: 370px) {
+  .company-page .directory-search {grid-template-columns: minmax(0,1fr)}
+  .company-page .directory-search label:first-child {display: block}
+  .company-page .directory-search button {grid-area: auto; min-height: 44px}
+}

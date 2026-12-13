@@ -322,6 +322,10 @@ export interface SemesterReport {
 
 /** Row shape of the anon-readable public_opportunities view. */
 export interface PublicOpportunity {
+  date_basis?: string | null;
+  continued_enrollment_required?: boolean | null;
+  work_authorization?: string | null;
+  eligibility_evidence?: string | null;
   eligibility_status?: 'confirmed' | 'possible';
   source_check_result?: 'open' | 'closed' | 'changed' | 'missing' | 'error' | 'unknown';
   id: string;

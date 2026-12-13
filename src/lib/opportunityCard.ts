@@ -41,15 +41,22 @@ function compactTag(value: string): string {
   return legacy?.[1] ?? trimmed;
 }
 
+function disciplines(opportunity: PublicOpportunity): string[] {
+  const lanes = (opportunity.scientific_lanes ?? []).filter(value => value.trim());
+  return lanes.length ? lanes : [opportunity.focus_area ?? ''];
+}
+
+// A method or job function alone is insufficient evidence for a career guide.
+export function disciplineForTag(opportunity: PublicOpportunity, tag: string) {
+  return disciplines(opportunity).find(value => compactTag(value) === tag);
+}
+
 /**
  * Prefer controlled scientific lanes, then concrete methods, then job functions.
  * Legacy focus-area prose is only used when no controlled lane is available.
  */
 export function opportunityTags(opportunity: PublicOpportunity): string[] {
-  const lanes = (opportunity.scientific_lanes ?? []).filter((value) => value.trim());
-  const candidates = lanes.length > 0
-    ? [...lanes, ...(opportunity.methods ?? []), ...(opportunity.job_functions ?? [])]
-    : [opportunity.focus_area ?? '', ...(opportunity.methods ?? []), ...(opportunity.job_functions ?? [])];
+  const candidates = [...disciplines(opportunity), ...(opportunity.methods ?? []), ...(opportunity.job_functions ?? [])];
   const seen = new Set<string>();
 
   return candidates
@@ -123,9 +130,9 @@ function isEmployerAtsPosting(opportunity: PublicOpportunity): boolean {
 }
 
 export function postingLinkLabel(opportunity: PublicOpportunity): string {
-  if (isLinkedInPosting(opportunity)) return 'View LinkedIn posting ↗';
-  if (isEmployerOwnedPosting(opportunity) || isEmployerAtsPosting(opportunity)) return 'Official posting ↗';
-  return 'View posting ↗';
+  if (isLinkedInPosting(opportunity)) return 'View LinkedIn posting →';
+  if (isEmployerOwnedPosting(opportunity) || isEmployerAtsPosting(opportunity)) return 'Official posting →';
+  return 'View posting →';
 }
 
 export function sourceEvidenceLabel(opportunity: PublicOpportunity): string {

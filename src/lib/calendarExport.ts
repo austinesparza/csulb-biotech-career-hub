@@ -4,6 +4,7 @@ export interface CalendarDeadline {
   company: string;
   deadline: string;
   note?: string | null;
+  cutoff?: number | null;
   checkAvailability?: boolean;
   location?: string | null;
   url?: string | null;
@@ -34,12 +35,22 @@ function nextDate(value: string): string {
   return date.toISOString().slice(0, 10);
 }
 
+// A timed event marks the cutoff itself. The one-minute display interval
+// is identical in both formats and never changes the application deadline.
+function eventRange(item: CalendarDeadline) {
+  if (item.cutoff != null && Number.isFinite(item.cutoff)) {
+    return { timed: true, start: utcStamp(new Date(item.cutoff)), end: utcStamp(new Date(item.cutoff + 60000)) };
+  }
+  return { timed: false, start: compactDate(item.deadline), end: compactDate(nextDate(item.deadline)) };
+}
+
 export function buildDeadlineCalendar(
   deadlines: CalendarDeadline[],
   now = new Date(),
   reminderDays: readonly number[] = [14, 7, 1],
 ): string {
   const events = deadlines.map((item) => {
+    const range = eventRange(item);
     const description = [
       `Application deadline for ${item.title} at ${item.company}.`,
       item.note,
@@ -52,9 +63,9 @@ export function buildDeadlineCalendar(
       'BEGIN:VEVENT',
       `UID:${escapeCalendarText(`${item.id}@csulb-biotech-career-hub`)}`,
       `DTSTAMP:${utcStamp(now)}`,
-      `DTSTART;VALUE=DATE:${compactDate(item.deadline)}`,
-      `DTEND;VALUE=DATE:${compactDate(nextDate(item.deadline))}`,
-      `SUMMARY:${escapeCalendarText(`Apply: ${item.title} at ${item.company}`)}`,
+      `DTSTART${range.timed ? '' : ';VALUE=DATE'}:${range.start}`,
+      `DTEND${range.timed ? '' : ';VALUE=DATE'}:${range.end}`,
+      `SUMMARY:${escapeCalendarText(`${range.timed ? 'Deadline' : 'Apply'}: ${item.title} at ${item.company}`)}`,
       `DESCRIPTION:${escapeCalendarText(description)}`,
       'CATEGORIES:Application deadline,Career Hub',
       ...(item.url ? [`URL:${item.url}`] : []),
@@ -91,10 +102,11 @@ export function buildGoogleCalendarUrl(item: CalendarDeadline): string {
     item.url ? `Official posting: ${item.url}` : null,
     'Confirm the deadline on the employer posting before applying.',
   ].filter(Boolean).join('\n\n');
+  const range = eventRange(item);
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: `Apply: ${item.title} at ${item.company}`,
-    dates: `${compactDate(item.deadline)}/${compactDate(nextDate(item.deadline))}`,
+    text: `${range.timed ? 'Deadline' : 'Apply'}: ${item.title} at ${item.company}`,
+    dates: `${range.start}/${range.end}`,
     details: description,
     ...(item.location ? { location: item.location } : {}),
   });

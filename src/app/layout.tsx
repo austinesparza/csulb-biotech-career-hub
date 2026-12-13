@@ -1,3 +1,4 @@
+import { rehearsalEnabled } from '@/lib/previewReview';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
@@ -9,6 +10,7 @@ import './career-hub-v2.css';
 import './mobile-polish.css';
 import './site-refinement.css';
 import './design-reduction.css';
+import './journeys.css';
 
 export const metadata: Metadata = {
   title: 'CSULB Biotech Career Hub',
@@ -26,24 +28,31 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <header className="masthead">
           <div className="site-wrap masthead-inner">
-            <Link href="/" className="brand-lockup" aria-label="CSULB Biotech Career Hub home">
+            <Link href="/" className="brand-lockup" title="Career Hub home">
               <BrandMark className="brand-mark" />
               <span className="brand-name">
-                <span className="brand-campus">CSULB</span>
+                <span className="brand-campus">CSULB</span>{' '}
                 <span className="brand-product">Biotech Career Hub</span>
               </span>
             </Link>
             <nav className="site-nav" aria-label="Primary navigation">
+              <Link href="/explore">Explore careers</Link>
+              <Link href="/companies">Employers</Link>
               <Link href="/calendar">Calendar</Link>
               <Link href="/eligibility">Application help</Link>
-              <Link href="/companies">Employers</Link>
               <Link href="/about">About</Link>
-              <Link href="/submit">Submit a role</Link>
             </nav>
-            <Link href="/internships" className="masthead-action">Browse roles</Link>
+            <Link href="/internships" className="masthead-action">Browse roles <span aria-hidden="true">→</span></Link>
             <MobileNavigation />
           </div>
         </header>
+        {rehearsalEnabled() && (
+          <aside className="review-notice" aria-label="Preview data">
+            <div className="site-wrap">
+              <strong>Officer preview</strong> · Testing the proposed closure and deadline from the Dec 12 review. Published records are unchanged.
+            </div>
+          </aside>
+        )}
         <main className="site-main" id="main-content">{children}</main>
         <footer className="site-footer site-footer-compact">
           <div className="site-wrap footer-grid">
@@ -54,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
             </div>
             <div className="footer-links">
-              <div><span>Explore</span><Link href="/internships">Opportunities</Link><Link href="/calendar">Calendar</Link><Link href="/companies">Employers</Link></div>
+              <div><span>Explore</span><Link href="/explore">Career guides</Link><Link href="/internships">Opportunities</Link><Link href="/calendar">Calendar</Link><Link href="/companies">Employers</Link></div>
               <div><span>Career Hub</span><Link href="/eligibility">Application help</Link><Link href="/about">About</Link><Link href="/submit">Submit a role</Link></div>
               <div><span>Details</span><Link href="/privacy">Privacy</Link><Link href="/image-credits">Image credits</Link><Link href="/admin">Officer portal</Link><a href={mailto(CLUB_LINKS.emailSubjectReport)}>Contact the club</a></div>
             </div>

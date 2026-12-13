@@ -1,15 +1,20 @@
 'use client';
 
-import Image from 'next/image';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { EmployerLogo } from '@/components/employer-logo';
+import { fieldForFocus } from '@/lib/fields';
 import { useEffect, useMemo, useState } from 'react';
 import { companyLogoAsset } from '@/lib/companyLogos';
-import { campusDate, deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
+import { compareDeadlines, studentDeadlineNote } from '@/lib/publicDeadlines';
+import { campusDate, needsConfirmation, sourceSummary } from '@/lib/opportunityLifecycle';
 import { allFocusAreas, canonicalFocus } from '@/lib/focusAreas';
 import {
   companyContextLine,
   formatOpportunityDate,
   noteLabel,
   opportunityTags,
+  disciplineForTag,
   postingLinkLabel,
   relatedPostingIds,
   sourceEvidenceLabel,
@@ -18,7 +23,7 @@ import {
 import {
   opportunityAudienceLabel,
   opportunityMatchesAudience,
-  type OpportunityAudienceFilter,
+  normalizeOpportunityAudienceFilter,
 } from '@/lib/opportunityAudience';
 import type { PublicOpportunity } from '@/lib/types';
 
@@ -62,7 +67,7 @@ function CompanyMark({ name }: { name: string }) {
   return (
     <div className={`company-mark${logo ? ` company-mark-logo logo-${logo.fit}${logo.surface ? ` logo-surface-${logo.surface}` : ''}${logo.presentation ? ` image-${logo.presentation}` : ''}` : ''}`}>
       {logo ? (
-        <Image src={logo.src} unoptimized={logo.src.startsWith('https://')} alt="" aria-hidden="true" width={180} height={64} />
+        <EmployerLogo src={logo.src} name={name} decorative />
       ) : (
         <span aria-hidden="true">{companyInitials(name)}</span>
       )}
@@ -76,13 +81,13 @@ function payLabel(value: PublicOpportunity['paid_status']): string {
   return value[0].toUpperCase() + value.slice(1);
 }
 
-export function Board({ opportunities, sorted, initialAudience, referenceTime }: {
+export function Board({ opportunities, sorted, referenceTime }: {
   opportunities: PublicOpportunity[];
   sorted: boolean;
-  initialAudience?: OpportunityAudienceFilter;
   referenceTime: string;
 }) {
-  const [audience, setAudience] = useState<OpportunityAudienceFilter | undefined>(initialAudience);
+  const params = useSearchParams();
+  const audience = normalizeOpportunityAudienceFilter(params.get('audience') ?? undefined);
   const [prefs, setPrefs] = useState<Prefs>(EMPTY_PREFS);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -129,7 +134,7 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
     const byScore = (a: PublicOpportunity, b: PublicOpportunity) => total(b) - total(a);
     const closing = visibleOpportunities
       .filter((o) => o.deadline && daysUntil(o.deadline, referenceTimeMs) >= 0 && daysUntil(o.deadline, referenceTimeMs) <= 14)
-      .sort((a, b) => daysUntil(a.deadline!, referenceTimeMs) - daysUntil(b.deadline!, referenceTimeMs));
+      .sort(compareDeadlines);
     const fresh = visibleOpportunities.filter((o) => !closing.includes(o) && isFresh(o, referenceTimeMs)).sort(byScore);
     const rest = visibleOpportunities.filter((o) => !closing.includes(o) && !fresh.includes(o)).sort(byScore);
     groups = [
@@ -144,7 +149,7 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
       <div className="board-audience-row">
         <nav className="audience-switch" aria-label="Filter by student level">
           {([
-            [undefined, 'All students', audienceCounts.all],
+            [undefined, 'All', audienceCounts.all],
             ['undergraduate', 'Undergraduate', audienceCounts.undergraduate],
             ['graduate', 'Graduate', audienceCounts.graduate],
           ] as const).map(([value, label, count]) => (
@@ -153,7 +158,6 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
               key={label}
               aria-pressed={audience === value}
               onClick={() => {
-                setAudience(value);
                 const url = new URL(window.location.href);
                 if (value) url.searchParams.set('audience', value);
                 else url.searchParams.delete('audience');
@@ -171,7 +175,7 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
       </div>
 
       <details className="preference-panel">
-        <summary>Tune the board for you <span>optional, saved on this device only</span></summary>
+        <summary>Ranking preferences <span>{active ? 'active on this device' : 'optional'}</span></summary>
         <div className="preference-content">
           {focuses.length > 0 && (
             <div>
@@ -201,7 +205,7 @@ export function Board({ opportunities, sorted, initialAudience, referenceTime }:
       </details>
 
       {visibleOpportunities.length === 0 ? (
-        <div className="notice"><span>◇</span><span>No roles match this student level. Try All students or another search.</span></div>
+        <div className="journey-empty" role="status">No roles match this student level. Choose All or <Link href="/explore">explore careers</Link>.</div>
       ) : <div className="ledger">
         {groups.map((group, groupIndex) => (
           <section key={group.label ?? groupIndex}>
@@ -234,14 +238,14 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
   const timing = o.deadline
     ? `${deadlinePassed ? 'Deadline passed' : 'Apply by'} ${formatOpportunityDate(o.deadline + 'T00:00:00Z')}`
     : timingFallbackLabel(o.deadline_text);
-  const cutoff = deadlineNote(o.deadline, o.deadline_text);
-  const eligibility = o.eligibility ?? 'Confirm the degree and enrollment requirements in the live posting.';
+  const cutoff = studentDeadlineNote(o);
+  const eligibility = o.eligibility || o.eligibility_evidence || 'Confirm the degree and enrollment requirements in the live posting.';
   const tags = opportunityTags(o).slice(0, 2);
   const companyContext = companyContextLine(o);
-  const checked = o.last_checked_at ? formatOpportunityDate(o.last_checked_at) : null;
+  const summary = sourceSummary(o, referenceTime);
 
   return (
-    <li className="opportunity-record">
+    <li className="opportunity-record" id={'role-' + o.id}>
       <div className="record-aside">
         <CompanyMark name={o.company_name} />
       </div>
@@ -258,27 +262,27 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
         )}
         {tags.length > 0 && (
           <div className="record-tags" aria-label="Disciplines and methods">
-            {tags.map((tag) => <span key={tag}>{tag}</span>)}
+            {tags.map((tag) => {
+              const lane = disciplineForTag(o, tag);
+              const field = lane && fieldForFocus(lane);
+              return field
+                ? <Link key={tag} href={`/explore/${field.id}`} aria-label={`${tag} career guide`}>{tag} <span aria-hidden="true">→</span></Link>
+                : <span key={tag}>{tag}</span>;
+            })}
           </div>
         )}
         <div className="record-meta">
           {o.location && <span>{o.location}</span>}
           {o.start_date_text && <span>{o.start_date_text}</span>}
         </div>
-        {needsConfirmation(o, referenceTime) && (
-          <p className="record-variant-note">Check availability with the employer.{checked && <> Last check {checked}.</>}</p>
-        )}
-        <div className="record-actions">
-          {o.posting_url
-            ? <a className="primary-button" href={o.posting_url} target="_blank" rel="noopener noreferrer nofollow">{postingLinkLabel(o)}</a>
-            : <span className="record-verified">Ask a club officer for the source.</span>}
-          {bonus.pts > 0 && <span className="preference-match" title={bonus.why.join(', ')}>Matches your saved preferences</span>}
-        </div>
+        <p className={needsConfirmation(o, referenceTime) ? 'record-variant-note check-level' : 'record-variant-note'}>
+          {summary}
+        </p>
       </div>
       <dl className="record-summary">
         <div>
           <dt>For</dt>
-          <dd className="eligible">{opportunityAudienceLabel(o)}</dd>
+          <dd className={o.eligibility_status === 'possible' ? 'check-level' : 'eligible'}>{opportunityAudienceLabel(o)}</dd>
         </div>
         <div>
           <dt>Deadline</dt>
@@ -289,17 +293,36 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
           <dd>{payLabel(o.paid_status)}</dd>
         </div>
       </dl>
+      <div className="record-actions">
+        {o.posting_url
+          ? <a className="primary-button" aria-label={`${postingLinkLabel(o)} for ${o.title} at ${o.company_name} (new tab)`} href={o.posting_url} target="_blank" rel="noopener noreferrer nofollow">{postingLinkLabel(o)}</a>
+          : <span className="record-verified">Ask a club officer for the source.</span>}
+        {bonus.pts > 0 && <span className="preference-match" title={bonus.why.join(', ')}>Matches your saved preferences</span>}
+      </div>
       <details className="record-details">
-        <summary>Eligibility, source, and role notes</summary>
+        <summary>Eligibility and source details</summary>
         <div className="record-details-grid">
           <section>
             <h4>Eligibility details</h4>
             <p>{eligibility}</p>
+            {o.continued_enrollment_required === true && <p>Continued enrollment required.</p>}
+            {o.work_authorization && <p><strong>Work authorization</strong> · {o.work_authorization}</p>}
+            <Link href="/eligibility">Check your qualifications →</Link>
           </section>
           <section>
             <h4>Source check</h4>
-            <p>{sourceEvidenceLabel(o)}{checked ? ` · Checked ${checked}` : ''}</p>
-            {!checked && <p>Open the live posting to confirm the current status.</p>}
+            <p>{sourceEvidenceLabel(o)}</p>
+            <p>{summary} Confirm requirements and availability before applying.</p>
+          </section>
+          <section>
+            <h4>Explore this work</h4>
+            <div className="field-refs">
+              {Array.from(new Set(o.scientific_lanes ?? [])).map(lane => {
+                const guide = fieldForFocus(lane);
+                return guide && <Link key={lane} href={'/explore/' + guide.id}>{guide.title} →</Link>;
+              })}
+              <Link href={'/companies?q=' + encodeURIComponent(o.company_name)}>Employer directory →</Link>
+            </div>
           </section>
           {o.public_notes && (
             <section>
@@ -313,7 +336,7 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
               <p>{o.company_description}</p>
               {o.company_location && <p>Company locations: {o.company_location}</p>}
               {o.company_website && (
-                <a href={o.company_website} target="_blank" rel="noopener noreferrer nofollow">Company website ↗</a>
+                <a href={o.company_website} target="_blank" rel="noopener noreferrer nofollow">Company website →</a>
               )}
             </section>
           )}

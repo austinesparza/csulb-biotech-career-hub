@@ -88,7 +88,7 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
       <div className="deadline-exporter">
         <div>
           <h2>Take the deadlines with you.</h2>
-          <p>Choose the roles and reminder times you want. The file works with Apple Calendar, Google Calendar, Outlook, and most calendar apps.</p>
+          <p>Choose roles and reminders for your downloaded file. Google Calendar links use your Google reminder settings. The file works with Apple Calendar, Google Calendar, Outlook, and most calendar apps.</p>
         </div>
         <fieldset>
           <legend>Remind me</legend>
@@ -100,7 +100,7 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
           ))}
         </fieldset>
         <div className="deadline-export-actions">
-          <p>{selected.size} of {deadlines.length} selected</p>
+          <p aria-live="polite">{selected.size} of {deadlines.length} selected</p>
           <button type="button" onClick={() => setSelected(new Set(deadlines.map((item) => item.id)))}>Select all</button>
           <button type="button" onClick={() => setSelected(new Set())}>Clear</button>
           <button type="button" className="primary-button" onClick={() => download()} disabled={selected.size === 0}>Download selected .ics</button>
@@ -132,10 +132,12 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
                         {dayDeadlines.map((item) => (
                           <div className="deadline-calendar-event" key={item.id}>
                             <label title={`Select ${item.title}`}>
-                              <input type="checkbox" checked={selected.has(item.id)} onChange={(event) => toggle(item.id, event.target.checked)} />
+                              <input type="checkbox" aria-label={`Include ${item.title} at ${item.company}`} checked={selected.has(item.id)} onChange={(event) => toggle(item.id, event.target.checked)} />
                               <span>{item.company}</span>
                             </label>
                             <strong>{item.title}</strong>
+                            {item.note && <p>{item.note}</p>}
+                            {item.checkAvailability && <p>Check availability</p>}
                             <div>
                               <button type="button" onClick={() => download([item])}>.ics</button>
                               <a href={buildGoogleCalendarUrl(item)} target="_blank" rel="noopener noreferrer">Google</a>
@@ -170,6 +172,7 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
                     <label title={`Select ${item.title}`}>
                       <input
                         type="checkbox"
+                        aria-label={`Include ${item.title} at ${item.company}`}
                         checked={selected.has(item.id)}
                         onChange={(event) => toggle(item.id, event.target.checked)}
                       />
@@ -182,7 +185,7 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
                     <div className="deadline-agenda-actions">
                       <button type="button" onClick={() => download([item])}>Download .ics</button>
                       <a href={buildGoogleCalendarUrl(item)} target="_blank" rel="noopener noreferrer">Google Calendar</a>
-                      {item.url && <a href={item.url} target="_blank" rel="noopener noreferrer nofollow">Official posting</a>}
+                      {item.url && <a href={item.url} target="_blank" rel="noopener noreferrer nofollow">View posting</a>}
                     </div>
                   </li>
                 ))}
@@ -191,7 +194,7 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
           );
         })}
       </div>
-      <p className="deadline-planner-note">Calendar files are generated in your browser. Nothing about your selections is sent to us. Confirm every deadline on the employer posting.</p>
+      <p className="deadline-planner-note">Exact ET and PT cutoffs appear at the corresponding time in your calendar. Date-only deadlines are all-day events. Calendar files are generated in your browser. Nothing about your selections is sent to us. Confirm every deadline on the employer posting.</p>
     </div>
   );
 }
