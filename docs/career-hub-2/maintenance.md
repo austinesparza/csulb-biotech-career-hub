@@ -8,6 +8,8 @@
 
 **During recruiting**, continue to use the existing officer tools. Review submissions and leads at `/admin/review`. Check stale roles, verification evidence and corrections at `/admin/manage`. Record reasons and preserve evidence. Under the proposed lifecycle rules, a week without verification is a reason to check a listing. An inaccessible source does not establish closure. Keep unknown deadlines out of reminders. Check the original employer wording before changing eligibility or any cutoff.
 
+**For a deadline**, keep the employer source and original wording with the review. Mark the date as `stated` only when supported by that source. An exact Eastern or Pacific cutoff needs a matching date and 24-hour time, for example `2027-01-26 12:00 ET` with the date `2027-01-26`. Confirm the preview shows 9 AM Pacific. If the employer gives only the day, leave the time unspecified. For other zones or conflicting dates, flag the record for review and keep the source visible. Do not guess a conversion. See the [replay results](validation.md#deadline-rehearsal).
+
 **When a student reports a problem**, ask for the page URL and the visible label. Do not request application documents. For a missing result, check the filters, the public record and the source. For a bad guide link, change the guide. For a bad posting, use the officer workflow. Never edit a historical role to make it appear current.
 
 ## Updating a guide

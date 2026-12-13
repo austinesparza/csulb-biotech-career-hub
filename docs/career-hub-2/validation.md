@@ -8,6 +8,27 @@ The baseline was [the lifecycle branch at a061f2e](https://github.com/austinespa
 
 Playwright 1.62 drove Chromium 158.0.8127.0 on phone and desktop layouts. Every row below passed on the simulated set at 390 and 1440 CSS pixels unless otherwise noted. These are scripted tasks. No students took part and no application was submitted.
 
+## Deadline rehearsal
+
+The December 12 snapshot contained 16 public roles, six with dates. The previous calendar export treated a noon cutoff as an all-day event. The preview now checks deadlines on each request, including when it reads the earlier database view. It never changes the underlying review decision.
+
+| Local database state | Rows in public view | Board | Employers with listings | Calendar deadlines |
+|---|---:|---:|---:|---:|
+| After migration 34 with original data | 16 | 12 | 10 | 0 |
+| After lifecycle migration with original data | 12 | 12 | 10 | 0 |
+| After simulated officer corrections | 11 | 11 | 9 | 1 |
+
+All 16 records survived each step. Four Sanofi dates had passed. Abbott and NCI had no confirmed date basis in the snapshot. The simulated review closed Boehringer and confirmed the NCI cutoff. Recheck the source before applying any correction. The older database view still returns the four expired records to direct callers until upgraded.
+
+### Repeat the checks
+
+1. In a disposable database, import the same snapshot before applying the lifecycle migration. Inspect the anonymous public view, search results and employer counts. Repeat after the migration, then separately with the audit's proposed corrections in the sandbox. Use the original observation date for historical replays.
+2. Open `/internships?sort=deadline`, `/companies?view=current` and `/calendar`. Compare with the table. The tests used 390 px with Asia/Tokyo and 1440 px with America/Los_Angeles. Both widths passed all three scenarios.
+3. In the simulated review state, download the ICS and inspect the Google Calendar link. Both start on January 26, 2027 at 17:00 UTC and end one minute later. This marks the instant applications close. The ICS contained three reminders. A date with no supported time stays all-day. An unverified date generates no event.
+4. Run `npm test` for [clock and export cases](../../src/__tests__/public-deadlines.test.ts). Run [student_visibility.sql](../../supabase/tests/student_visibility.sql) on a freshly migrated test database for the anonymous access boundary. The SQL test rolls back its fixtures.
+
+An isolated combination with [the pipeline branch](https://github.com/austinesparza/csulb-biotech-career-hub/tree/7608febc8f52404f701a967c4d4a97a00ca96967) also passed the browser journeys at both widths with normal, empty, unavailable, sparse and oversized data. Local PGlite ran all 15 SQL suites with test substitutes for platform services. This exercise did not run a live scraper or activate a worker.
+
 ## Student journeys
 
 | Task to repeat | Observed result |
@@ -16,7 +37,7 @@ Playwright 1.62 drove Chromium 158.0.8127.0 on phone and desktop layouts. Every 
 | Find a paid undergraduate opportunity | Select Undergraduate and Paid, enter Ginkgo and search. Three matching records display both labels. Open the source details before relying on the enrollment wording. Adding Emeryville to the query returned two. A degree-level match alone does not establish eligibility. |
 | Identify a graduate research role | Choose Graduate, filter by neuroscience and sort by deadline. One ORISE record appeared. Opening the details retained the query. |
 | Explore as a recent graduate | From Application help, open Employers, search NCI and follow the board link. Review the employer's enrollment rules. The directory also supports researching employers between seasons. |
-| Check deadlines | Sort by date, open the calendar and select the known deadline. The NCI cutoff was January 26, 2027 at noon Eastern. The downloaded ICS contained one all-day event with the time in its description and three reminders. Ten undated records stayed separate. Deselecting all disabled export. |
+| Check deadlines | Sort by date, open the calendar and select the known deadline. The NCI cutoff was January 26, 2027 at noon Eastern. The revised ICS starts at 9 AM Pacific and includes three reminders. Google Calendar uses the same instant. Ten undated records stayed separate. Deselecting all disabled export. |
 | Reach the official posting | At 390 px the Ginkgo link opened the employer's Greenhouse page with the matching title and an Apply action. The desktop test checked the destination URL. No employer account or form was used. |
 | Recover from empty results | Clear an unmatched query in one action to restore 11 records. With Xaira and Undergraduate, changing just the level to All restored one role. Submissions jumped to results and the return link reached the filters. |
 | Explore a region | Filter historical Southern California roles to find 13 organizations. Search Long Beach for SCAN Health Plan. Reset to the full directory and choose Show more. Keyboard focus moves to the 16th employer. |

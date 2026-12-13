@@ -1,3 +1,4 @@
+import { activePublicRows, compareDeadlines } from '@/lib/publicDeadlines';
 import Link from 'next/link';
 import { fieldForFocus } from '@/lib/fields';
 import { BoardSearch } from './board-search';
@@ -70,7 +71,8 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
   const { data, error } = opportunityResult;
   const companyRows = (companyResult.data ?? []) as PublicCompanyContext[];
   const companyByName = new Map(companyRows.map((company) => [companyKey(company.name), company]));
-  const opportunities = ((data ?? []) as PublicOpportunityRow[]).map((opportunity): PublicOpportunity => {
+  const now = new Date().getTime();
+  const opportunities = activePublicRows((data ?? []) as PublicOpportunityRow[], now).map((opportunity): PublicOpportunity => {
     const company = companyByName.get(companyKey(opportunity.company_name));
     return {
       ...opportunity,
@@ -80,6 +82,8 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
       company_description: company?.description ?? null,
     };
   });
+
+  if (sort === 'deadline') opportunities.sort(compareDeadlines);
 
   if (companyResult.error) {
     console.warn('[opportunities] public company context unavailable', {
@@ -110,7 +114,7 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
         <BoardSearch key={JSON.stringify([q, focus, loc, sort, paid])}
           values={{ q, focus, loc, sort, paid }} />
         <div id="results" tabIndex={-1}>
-          {opportunities.length >= 200 && <p className="guide-note">Showing the first 200 search results. Narrow your search before filtering by student level.</p>}
+          {(data?.length ?? 0) >= 200 && <p className="guide-note">Showing the first 200 search results. Narrow your search before filtering by student level.</p>}
 
           {audience && opportunities.length === 0 && (
             <input type="hidden" form="opportunity-filters" name="audience" value={audience} />
@@ -128,7 +132,7 @@ export default async function InternshipsPage({ searchParams }: { searchParams: 
               key={JSON.stringify([q, focus, loc, sort, paid, audience])}
               opportunities={opportunities}
               sorted={!!sort}
-              referenceTime={new Date().toISOString()}
+              referenceTime={new Date(now).toISOString()}
             />
           )}
           <a className="journey-link" href="#opportunity-filters">Back to filters ↑</a>

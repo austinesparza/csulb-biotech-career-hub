@@ -1,4 +1,5 @@
-import { deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
+import { needsConfirmation } from '@/lib/opportunityLifecycle';
+import { studentDeadlineNote, activePublicRows, deadlineInstant, compareDeadlines } from '@/lib/publicDeadlines';
 import Link from 'next/link';
 import { createPublicServerClient, publicFeedSignal } from '@/lib/supabase/public-server';
 import type { PublicOpportunity } from '@/lib/types';
@@ -23,9 +24,9 @@ export default async function CalendarPage() {
     .order('deadline', { ascending: true, nullsFirst: false })
     .limit(200)
     .abortSignal(publicFeedSignal());
-  const opportunities = (data ?? []) as PublicOpportunity[];
   const now = new Date().getTime();
-  const dated = opportunities.filter((o) => o.deadline);
+  const opportunities = activePublicRows((data ?? []) as PublicOpportunity[], now);
+  const dated = opportunities.filter((o) => o.deadline).sort(compareDeadlines);
   const undated = opportunities.filter((o) => !o.deadline);
   const activity = RECRUITING_MONTHS.map((month, monthIndex) => ({
     month,
@@ -54,16 +55,17 @@ export default async function CalendarPage() {
           <p>Only employer-stated dates appear here. Check the time zone before applying.</p>
         </div>
         <div>
-          {dated.length > 0 && <p className="next-date"><strong>Next deadline</strong> · {formatOpportunityDate(dated[0].deadline!)} {deadlineNote(dated[0].deadline, dated[0].deadline_text)}</p>}
+          {dated.length > 0 && <p className="next-date"><strong>Next deadline</strong> · {formatOpportunityDate(dated[0].deadline!)} {studentDeadlineNote(dated[0])}</p>}
           {error && <div className="notice" role="alert"><span>!</span><span>Could not load the calendar.</span></div>}
-          {opportunities.length >= 200 && <p>Showing the first 200 roles by deadline. Check the board for more.</p>}
-          {!error && !dated.length && <p className="journey-empty">No verified application dates today. <Link href="/explore">Explore career guides →</Link></p>}
+          {(data?.length ?? 0) >= 200 && <p>Showing the first 200 roles by deadline. Check the board for more.</p>}
+          {!error && !dated.length && <p className="journey-empty">No upcoming verified deadlines. <Link href="/explore">Explore career guides →</Link></p>}
           {dated.length > 0 && <DeadlinePlanner deadlines={dated.map((o) => ({
             id: o.id,
             title: o.title,
             company: o.company_name,
             deadline: o.deadline!,
-            note: deadlineNote(o.deadline, o.deadline_text),
+            cutoff: deadlineInstant(o),
+            note: studentDeadlineNote(o),
             checkAvailability: needsConfirmation(o, now),
             location: o.location,
             url: o.posting_url,

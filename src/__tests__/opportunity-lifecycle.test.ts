@@ -38,7 +38,7 @@ describe('opportunity lifecycle', () => {
       .map((suffix, i) => ({id:String(i), posting_url:suffix && 'https://example.org/jobs'+suffix}));
     expect(duplicateCandidates(rows)).toEqual(new Set(['0','1']));
   });
-  it('keeps time and zone with both all-day reminder formats', () => {
+  it('preserves the original text on legacy reminders without a structured cutoff', () => {
     const note = deadlineNote('2027-01-26','2027-01-26 12:00 ET');
     const item = {id:'fixture', title:'Intern',company:'NCI',deadline:'2027-01-26',note};
     expect(buildDeadlineCalendar([item])).toContain('12:00 ET');

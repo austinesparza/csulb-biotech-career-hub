@@ -1,9 +1,10 @@
 import Image from 'next/image';
+import { studentDeadlineNote, activePublicRows } from '@/lib/publicDeadlines';
 import Link from 'next/link';
 import { companyLogoAsset } from '@/lib/companyLogos';
 import { createPublicServerClient, publicFeedSignal } from '@/lib/supabase/public-server';
 import { formatOpportunityDate } from '@/lib/opportunityCard';
-import { deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
+import { needsConfirmation } from '@/lib/opportunityLifecycle';
 import { FieldFinder } from '@/components/field-finder';
 import { SciencePlate } from '@/components/science-plate';
 import { EmployerLogo } from '@/components/employer-logo';
@@ -24,11 +25,11 @@ function FeaturedCompany({ name }: { name: string }) {
 export default async function HomePage() {
   const { data, error } = await createPublicServerClient()
     .from('public_opportunities')
-    .select('id,title,company_name,location,deadline,deadline_text,status,last_checked_at,source_check_result')
-    .order('first_seen_at', { ascending: false }).limit(4)
+    .select('id,title,company_name,location,deadline,deadline_text,date_basis,status,last_checked_at,source_check_result')
+    .order('first_seen_at', { ascending: false }).limit(16)
     .abortSignal(publicFeedSignal()).retry(false);
-  const featured = (data ?? []).slice(0, 4) as PublicOpportunity[];
   const now = new Date().getTime();
+  const featured = activePublicRows((data ?? []) as PublicOpportunity[], now).slice(0, 4);
 
   return (
     <div className="journal">
@@ -62,7 +63,7 @@ export default async function HomePage() {
                     <span className="featured-role"><strong>{o.title}</strong>
                       <small>{[o.company_name, o.location, needsConfirmation(o, now) && 'Check availability'].filter(Boolean).join(' · ')}</small>
                     </span>
-                    <time>{o.deadline ? 'Apply by ' + formatOpportunityDate(o.deadline) : 'Deadline not verified'} {deadlineNote(o.deadline, o.deadline_text)}</time>
+                    <time>{o.deadline ? 'Apply by ' + formatOpportunityDate(o.deadline) : 'Deadline not verified'} {studentDeadlineNote(o)}</time>
                     <span className="featured-arrow" aria-hidden="true">→</span>
                   </Link>
                 </li>)}

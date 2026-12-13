@@ -88,7 +88,7 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
       <div className="deadline-exporter">
         <div>
           <h2>Take the deadlines with you.</h2>
-          <p>Choose the roles and reminder times you want. The file works with Apple Calendar, Google Calendar, Outlook, and most calendar apps.</p>
+          <p>Choose roles and reminders for your downloaded file. Google Calendar links use your Google reminder settings. The file works with Apple Calendar, Google Calendar, Outlook, and most calendar apps.</p>
         </div>
         <fieldset>
           <legend>Remind me</legend>
@@ -194,7 +194,7 @@ export function DeadlinePlanner({ deadlines }: { deadlines: CalendarDeadline[] }
           );
         })}
       </div>
-      <p className="deadline-planner-note">Reminders are all-day events. Check the exact time in the event notes. Calendar files are generated in your browser. Nothing about your selections is sent to us. Confirm every deadline on the employer posting.</p>
+      <p className="deadline-planner-note">Exact ET and PT cutoffs appear at the corresponding time in your calendar. Date-only deadlines are all-day events. Calendar files are generated in your browser. Nothing about your selections is sent to us. Confirm every deadline on the employer posting.</p>
     </div>
   );
 }

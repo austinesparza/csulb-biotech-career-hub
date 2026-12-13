@@ -6,7 +6,8 @@ import { EmployerLogo } from '@/components/employer-logo';
 import { fieldForFocus } from '@/lib/fields';
 import { useEffect, useMemo, useState } from 'react';
 import { companyLogoAsset } from '@/lib/companyLogos';
-import { campusDate, deadlineNote, needsConfirmation } from '@/lib/opportunityLifecycle';
+import { compareDeadlines, studentDeadlineNote } from '@/lib/publicDeadlines';
+import { campusDate, needsConfirmation } from '@/lib/opportunityLifecycle';
 import { allFocusAreas, canonicalFocus } from '@/lib/focusAreas';
 import {
   companyContextLine,
@@ -133,7 +134,7 @@ export function Board({ opportunities, sorted, referenceTime }: {
     const byScore = (a: PublicOpportunity, b: PublicOpportunity) => total(b) - total(a);
     const closing = visibleOpportunities
       .filter((o) => o.deadline && daysUntil(o.deadline, referenceTimeMs) >= 0 && daysUntil(o.deadline, referenceTimeMs) <= 14)
-      .sort((a, b) => daysUntil(a.deadline!, referenceTimeMs) - daysUntil(b.deadline!, referenceTimeMs));
+      .sort(compareDeadlines);
     const fresh = visibleOpportunities.filter((o) => !closing.includes(o) && isFresh(o, referenceTimeMs)).sort(byScore);
     const rest = visibleOpportunities.filter((o) => !closing.includes(o) && !fresh.includes(o)).sort(byScore);
     groups = [
@@ -237,7 +238,7 @@ function OpportunityRecord({ opportunity: o, bonus, referenceTime, relatedPostin
   const timing = o.deadline
     ? `${deadlinePassed ? 'Deadline passed' : 'Apply by'} ${formatOpportunityDate(o.deadline + 'T00:00:00Z')}`
     : timingFallbackLabel(o.deadline_text);
-  const cutoff = deadlineNote(o.deadline, o.deadline_text);
+  const cutoff = studentDeadlineNote(o);
   const eligibility = o.eligibility || o.eligibility_evidence || 'Confirm the degree and enrollment requirements in the live posting.';
   const tags = opportunityTags(o).slice(0, 2);
   const companyContext = companyContextLine(o);

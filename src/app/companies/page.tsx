@@ -1,3 +1,4 @@
+import { activePublicRows } from '@/lib/publicDeadlines';
 import Link from 'next/link';
 import { createPublicServerClient, publicFeedSignal } from '@/lib/supabase/public-server';
 import { buildDirectory, unnamedRoles } from '@/lib/employerDirectory';
@@ -11,10 +12,17 @@ export default async function CompaniesPage() {
   const client = createPublicServerClient();
   const [companies, roles] = await Promise.all([
     client.from('public_companies').select('*').order('name').abortSignal(publicFeedSignal()).retry(false),
-    client.from('public_opportunities').select('company_name,scientific_lanes,title,location').limit(1000)
+    client.from('public_opportunities').select('company_name,scientific_lanes,title,location,deadline,deadline_text,date_basis').limit(1000)
       .abortSignal(publicFeedSignal()).retry(false),
   ]);
-  const directory = buildDirectory(companies.data ?? [], roles.data ?? []);
+  const incomplete = !!roles.error || roles.data?.length === 1000;
+  const active = activePublicRows(roles.data ?? [], new Date().getTime());
+  // Never subtract by an ambiguous employer name or trust a truncated feed.
+  const counts = new Map<string, number>();
+  for (const row of active) counts.set(row.company_name, (counts.get(row.company_name) ?? 0) + 1);
+  const directory = buildDirectory((companies.data ?? []).map(company => ({
+    ...company, open_count: incomplete ? 0 : Math.min(company.open_count, counts.get(company.name) ?? 0),
+  })), active);
   return (
     <div className="site-wrap company-page">
       <header className="journey-head employer-cover">
@@ -25,9 +33,8 @@ export default async function CompaniesPage() {
         </div>
         <Link className="journey-link" href="/explore">Career guides →</Link>
       </header>
-      {companies.error && <p className="journey-empty" role="status">Current counts are unavailable. You can still explore employers and earlier roles.</p>}
-      {(roles.error || roles.data?.length === 1000) && <p role="status">Some current roles may be missing from field matches. Check the opportunity board.</p>}
-      <CompanyDirectory companies={directory} currentUnavailable={!!companies.error} />
+      {(companies.error || incomplete) && <p className="journey-empty" role="status">Current counts are unavailable. You can still explore employers and earlier roles.</p>}
+      <CompanyDirectory companies={directory} currentUnavailable={!!companies.error || incomplete} />
       <details className="unattributed">
         <summary>Earlier titles without a recorded employer ({unnamedRoles.length})</summary>
         <p>Use these historical titles for search ideas. The club could not attribute them to an organization.</p>

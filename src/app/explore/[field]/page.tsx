@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { activePublicRows } from '@/lib/publicDeadlines';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import history from '../../../../data/historical-opportunities.json';
@@ -21,10 +22,10 @@ export default async function GuidePage({ params }: Props) {
   const adjacent = getField(field.related)!;
   const examples = history.roles.filter(r => field.examples.includes(r.id));
   const { data, error } = await createPublicServerClient().rpc('search_public_opportunities', {
-    p_query: null, p_focus: LANE_LABELS[field.id], p_location: null, p_paid_only: false, p_sort: 'newest', p_limit: 3,
+    p_query: null, p_focus: LANE_LABELS[field.id], p_location: null, p_paid_only: false, p_sort: 'newest', p_limit: 12,
   }).abortSignal(publicFeedSignal());
-  const roles = ((data ?? []) as PublicOpportunity[]).slice(0, 3);
   const now = new Date().getTime();
+  const roles = activePublicRows((data ?? []) as PublicOpportunity[], now).slice(0, 3);
   const [employer, url, context] = field.employer;
 
   return (
