@@ -45,3 +45,9 @@ Use Next.js, public Supabase views and the existing officer approval rules. Work
 At 390 × 844 CSS pixels, show the first role title without scrolling on the default board when listings are available. Keep search and level selection visible. Group secondary controls under Filters & sort on phones and show applied choices individually. Students should be able to remove a sort without losing their search or level.
 
 Link discipline labels to the relevant career guide. Keep methods and job functions as plain text when no discipline supports the link. Verify the return trip with browser Back. Keep eligibility, deadline uncertainty and pay next to the employer link. Preserve the source details disclosure and the option to visit the application calendar.
+
+## Employer directory follow-up
+
+A student who wants to stay near Long Beach should be able to find employers with past roles in Los Angeles County, see a specific title and save the organization for later. Preserve the difference between a historical worksite and where an employer is hiring today. A career field describes a connection to the organization. It does not guarantee the subject of every listed job.
+
+A student should be able to revisit the same directory filters after reading a field guide. Let students keep a shortlist in the current browser without creating an account. If storage is unavailable, explain the limitation before they leave the page.

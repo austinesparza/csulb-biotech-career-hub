@@ -4,7 +4,7 @@ import archive from '../../data/historical-opportunities.json';
 import { FIELDS, INTERESTS, getField, fieldForFocus, matchesField, boardFor } from '../lib/fields';
 import { LANE_LABELS } from '../lib/focusAreas';
 import { buildDirectory, unnamedRoles, type PublicCompany } from '../lib/employerDirectory';
-import { employerMatches, localHistory } from '../lib/employerSearch';
+import { employerMatches, localHistory, readShortlist } from '../lib/employerSearch';
 
 describe('scientific career guides', () => {
   it('maps each public discipline exactly once and preserves its board query', () => {
@@ -71,6 +71,46 @@ describe('employer history and availability', () => {
     expect(localHistory(byName('Amgen')).map(r => r.location)).toEqual(['Thousand Oaks, CA']);
     expect(localHistory(byName('Genentech'))).toEqual([]);
     expect(directory.filter(c => localHistory(c).length > 0).every(c => c.open_count === 0)).toBe(true);
+  });
+
+  it('scopes historical sites to a named county without treating remote or unknown sites as local', () => {
+    const directory = buildDirectory([], []);
+    const sites = (name: string, county: string) =>
+      localHistory(directory.find(c => c.name === name)!, county).map(r => r.location);
+    expect(sites('Zymo Research', 'Orange')).toContain('Tustin, CA');
+    expect(sites('Zymo Research', 'Los Angeles')).toEqual([]);
+    expect(sites('SCAN Health Plan', 'Los Angeles')).toEqual(['Long Beach, CA']);
+    expect(sites('Salk Institute', 'San Diego')).toEqual(['La Jolla, CA']);
+    expect(sites('Amgen', 'Ventura')).toEqual(['Thousand Oaks, CA']);
+    expect(sites('Amgen', 'unknown')).toEqual([]);
+    expect(sites('GE HealthCare', 'Orange')).toEqual([]);
+  });
+
+  it('keeps the archived employer identity searchable under its documented new name', () => {
+    const found = buildDirectory([], []).filter(c => employerMatches(c, 'Onterris', '', ''));
+    expect(found.map(c => c.name)).toEqual(['Enthalpy Analytical']);
+    expect(found[0].open_count).toBe(0);
+    expect(found[0].rebrand?.source).toMatch(/^https:\/\/www\.onterris\.com\//);
+  });
+
+  it('ignores malformed browser saves and keeps exact organization names distinct', () => {
+    for (const value of [null, '{', '42', '{}']) expect(readShortlist(value).size).toBe(0);
+    expect([...readShortlist('[null, 1, "", "Test", "Test", "Test Labs"]')]).toEqual(['Test', 'Test Labs']);
+  });
+
+  it('finds listed titles and sectors without making a zero-count employer look active', () => {
+    const rows = [{company_name: employer.name, scientific_lanes: [], title: 'Protein assay fellow', location: 'Flagstaff'}];
+    const find = (count: number) => buildDirectory([{...employer, open_count: count}], rows)
+      .find(c => c.name === employer.name)!;
+    expect(employerMatches(find(1), 'protein assay', '', '')).toBe(true);
+    expect(employerMatches(find(1), 'Flagstaff', '', '')).toBe(true);
+    expect(employerMatches({...find(1), sector: 'Tools'}, '', 'Tools', '')).toBe(true);
+    expect(find(0).listed).toEqual([]);
+    const sf = {...find(0), name: 'Anto Bio', historical_roles: [], location: 'San Francisco, CA', description: null,
+      listed: [{title: 'Research intern', location: 'San Francisco, CA'}]};
+    expect(employerMatches(sf, 'NCI', '', '')).toBe(false);
+    expect(employerMatches(sf, 'San', '', '')).toBe(true);
+    expect(employerMatches({...sf, name: 'National Cancer Institute (NCI)'}, 'NCI', '', '')).toBe(true);
   });
 
   it('keeps public counts authoritative even when a company occurs in several sources', () => {

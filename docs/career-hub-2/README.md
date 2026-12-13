@@ -45,7 +45,7 @@ Both entry points are visible before the first scroll. The old totals strip give
 
 ### 2. Employers
 
-The baseline initially showed nine employers in this simulation. The new directory finds 45, including 36 with no current listing in this fixture. The history filter finds 13 organizations with recorded Southern California sites. These sets overlap. The screen shows the first 15 matches and offers more below them.
+The baseline initially showed nine employers in this simulation. The new directory finds 45, including 36 with no current listing in this fixture. The history filter finds 13 organizations with recorded Southern California sites. These sets overlap. The screen shows the first 15 matches and offers more below them. Select Southern California and narrow the history by county. Save employers in this browser and revisit them under Saved. Reset clears filters and keeps the shortlist.
 
 | Before | Redesign |
 |---|---|

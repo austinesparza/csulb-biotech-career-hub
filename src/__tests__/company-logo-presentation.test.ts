@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { companyLogoAsset, companyLogoPath } from '../lib/companyLogos';
+import { buildDirectory } from '../lib/employerDirectory';
 import historicalData from '../../data/historical-opportunities.json';
 
 const home = readFileSync('src/app/page.tsx', 'utf8');
@@ -185,7 +186,9 @@ describe('employer logo presentation', () => {
   });
 
   it('keeps employers discoverable before any openings are posted', () => {
-    expect(directory).toContain("localOnly ? 'local' : 'all'");
+    const entries = buildDirectory([], []);
+    expect(entries.some(item => item.historical_roles.length && !item.open_count)).toBe(true);
+    expect(entries.some(item => item.resources.length && !item.historical_roles.length)).toBe(true);
   });
 
   it('uses fit metadata in every public employer-mark surface', () => {

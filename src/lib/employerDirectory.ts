@@ -15,12 +15,22 @@ export interface PublicCompany {
 export type ArchiveRole = typeof archive.roles[number];
 export type DirectoryCompany = PublicCompany & {
   historical_roles: ArchiveRole[];
+  listed: {title: string; location: string | null}[];
   fields: string[];
   resources: [string, string][];
   sector: string | null;
+  rebrand?: {name: string; source: string};
 };
 
-type PublicFocus = {company_name: string; scientific_lanes: string[] | null};
+// Display documented changes without merging historical and current recruiting records.
+const rebrands = new Map([
+  ['Enthalpy Analytical', {
+    name: 'Onterris',
+    source: 'https://www.onterris.com/who-we-are/enthalpy-analytical-now-onterris',
+  }],
+]);
+
+type PublicFocus = {title?: string; location?: string | null; company_name: string; scientific_lanes: string[] | null};
 export const unnamedRoles = archive.roles.filter(role => role.company === 'Employer not recorded');
 
 export function buildDirectory(current: PublicCompany[], focuses: PublicFocus[]): DirectoryCompany[] {
@@ -31,7 +41,8 @@ export function buildDirectory(current: PublicCompany[], focuses: PublicFocus[])
     if (existing) return existing;
     const target: DirectoryCompany = {
       id: 'reference:' + name, name, website: null, location: null, industry_tags: [],
-      description: null, open_count: 0, ...live, historical_roles: [], fields: [], resources: [],
+      description: null, open_count: 0, ...live, listed: [], historical_roles: [], fields: [], resources: [],
+      rebrand: rebrands.get(name),
       sector: WATCHED_EMPLOYERS.find(w => w.employer === name)?.category ?? null,
     };
     entries.set(name, target);
@@ -53,7 +64,8 @@ export function buildDirectory(current: PublicCompany[], focuses: PublicFocus[])
   }
   for (const r of focuses) {
     const item = entries.get(r.company_name);
-    if (!item) continue;
+    if (!item || item.open_count < 1) continue;
+    if (r.title) item.listed.push({title: r.title, location: r.location ?? null});
     for (const label of r.scientific_lanes ?? []) {
       const field = fieldForFocus(label);
       if (field) item.fields.push(field.id);
